@@ -27,7 +27,6 @@ jest.mock('firebase-admin', () => ({
 
 const mockConfig: {
   projectId?: string;
-  allowedStorageBuckets?: Set<string>;
 } = {
   projectId: 'demo-gcp',
 };
@@ -114,7 +113,6 @@ describe('getImageFromStorage', () => {
     delete process.env.ALLOWED_STORAGE_BUCKETS;
     delete process.env.PROJECT_ID;
     mockConfig.projectId = 'demo-gcp';
-    delete mockConfig.allowedStorageBuckets;
     mockDownload.mockResolvedValue([Buffer.from('image-bytes')]);
   });
 
@@ -165,7 +163,7 @@ describe('getImageFromStorage', () => {
   });
 
   test('enforces explicit ALLOWED_STORAGE_BUCKETS allowlist when set', async () => {
-    process.env.ALLOWED_STORAGE_BUCKETS = 'bucket-a, bucket-b';
+    process.env.ALLOWED_STORAGE_BUCKETS = 'gs://bucket-a/, bucket-b';
 
     await expect(
       getImageFromStorage('gs://bucket-a/ok.jpg')

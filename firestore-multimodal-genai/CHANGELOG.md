@@ -1,6 +1,6 @@
 ## Version 1.2.0
 
-- fix(security): restrict `gs://` image reads to allowed Cloud Storage buckets and reduce IAM role from `storage.admin` to `storage.objectViewer`.
+- fix(security): restrict `gs://` image reads to allowed Cloud Storage buckets and reduce IAM role from `storage.objectAdmin` to `storage.objectViewer`. Installs reading images from a non-default bucket must now set `ALLOWED_STORAGE_BUCKETS`.
 - feat: add optional `ALLOWED_STORAGE_BUCKETS` parameter to allow reading images from custom or additional Cloud Storage buckets (defaults to `{PROJECT_ID}.appspot.com` and `{PROJECT_ID}.firebasestorage.app` when unset).
 
 ## Version 1.1.1

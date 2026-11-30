@@ -52,7 +52,6 @@ export interface Config {
   apiKey?: string;
   safetySettings?: GoogleAISafetySetting[] | VertexSafetySetting[];
   bucketName?: string;
-  allowedStorageBuckets?: Set<string>;
   imageField: string;
   enableGenkitMonitoring?: boolean;
 }
@@ -98,9 +97,12 @@ export function resolveAllowedStorageBuckets(
 
   if (allowedBucketsEnv !== undefined && allowedBucketsEnv !== '') {
     for (const bucket of allowedBucketsEnv.split(',')) {
-      const trimmed = bucket.trim();
-      if (trimmed) {
-        allowed.add(trimmed);
+      const normalized = bucket
+        .trim()
+        .replace(/^gs:\/\//, '')
+        .replace(/\/+$/, '');
+      if (normalized) {
+        allowed.add(normalized);
       }
     }
     return allowed;
@@ -161,10 +163,6 @@ export default {
   apiKey: process.env.API_KEY,
   safetySettings: getSafetySettings(),
   bucketName: defaultBucketName,
-  allowedStorageBuckets: resolveAllowedStorageBuckets(
-    process.env.ALLOWED_STORAGE_BUCKETS,
-    process.env.PROJECT_ID
-  ),
   imageField: process.env.IMAGE_FIELD,
   enableGenkitMonitoring: process.env.ENABLE_GENKIT_MONITORING === 'yes',
 } as Config;

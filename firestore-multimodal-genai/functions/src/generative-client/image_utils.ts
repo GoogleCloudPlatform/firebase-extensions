@@ -50,19 +50,8 @@ export async function getImageBase64(
 }
 
 export function getAllowedStorageBuckets(): Set<string> {
-  if (process.env.ALLOWED_STORAGE_BUCKETS !== undefined) {
-    return resolveAllowedStorageBuckets(
-      process.env.ALLOWED_STORAGE_BUCKETS,
-      config?.projectId || process.env.PROJECT_ID
-    );
-  }
-
-  if (config?.allowedStorageBuckets) {
-    return config.allowedStorageBuckets;
-  }
-
   return resolveAllowedStorageBuckets(
-    undefined,
+    process.env.ALLOWED_STORAGE_BUCKETS,
     config?.projectId || process.env.PROJECT_ID
   );
 }
