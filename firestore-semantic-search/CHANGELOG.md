@@ -1,6 +1,6 @@
 ## Version 0.1.11
 
-docs: correct the query function App Check and Firebase Auth claims (the Callable Function does not enforce either by default)
+docs: remove the incorrect claim that the query function requires App Check and Firebase Auth (it does not enforce either by default)
 
 ## Version 0.1.10
 
