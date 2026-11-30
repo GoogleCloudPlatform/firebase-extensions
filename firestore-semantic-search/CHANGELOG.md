@@ -1,6 +1,6 @@
 ## Version 0.2.0
 
-fix(security): enforce Firebase App Check (`enforceAppCheck: true`), require signed-in Firebase Auth (`context.auth`), and validate `neighbours` bounds (`1` to `100`) on `queryIndex`.
+- **BREAKING** `fix(security)!`: enforce Firebase App Check (`enforceAppCheck: true`) and require a signed-in Firebase Auth user (`context.auth`) on `queryIndex` (with no parameter to disable enforcement). Apps without App Check or unauthenticated callers will receive `UNAUTHENTICATED`; ensure App Check and Firebase Auth sign-in are configured before upgrading. Also reject `neighbours` values of `0`, non-integers, or values above `100` (`invalid-argument`).
 
 ## Version 0.1.11
 
