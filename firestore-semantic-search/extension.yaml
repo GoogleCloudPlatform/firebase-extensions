@@ -329,8 +329,9 @@ params:
   - param: N_COUNT
     label: Approximate number of neighbors
     description: >-
-      The approximate number of neighbors to return in the response. [Read more
-      about this parameter
+      The approximate number of neighbors to return in the response. Note that
+      a single `queryIndex` call is capped at 100 neighbors. [Read more about
+      this parameter
       here](https://cloud.google.com/vertex-ai/docs/matching-engine/configuring-indexes#nearest-neighbor-search-config).
     default: 100
     required: true
