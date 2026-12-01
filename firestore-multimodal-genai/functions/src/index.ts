@@ -34,6 +34,7 @@ import {
 const {prompt, responseField, collectionName} = config;
 
 import {getGenerativeClient, GenerativeResponse} from './generative-client';
+import {BucketAccessDeniedError} from './generative-client/image_utils';
 import {extractHandlebarsVariables} from './utils';
 import {throwInvalidArgumentError, throwUnauthenticatedError} from './errors';
 
@@ -160,10 +161,15 @@ export const generateOnCall = functions.https.onCall(async (data, context) => {
 
   const generativeClient = getGenerativeClient();
 
-  const result = await generativeClient.generate(
-    substitutedPrompt,
-    requestOptions
-  );
+  let result: GenerativeResponse;
+  try {
+    result = await generativeClient.generate(substitutedPrompt, requestOptions);
+  } catch (error) {
+    if (error instanceof BucketAccessDeniedError) {
+      throw new functions.https.HttpsError('permission-denied', error.message);
+    }
+    throw error;
+  }
 
   const metadata = extractMetadata(result);
 
