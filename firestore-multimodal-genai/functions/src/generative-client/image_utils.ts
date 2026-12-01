@@ -49,6 +49,15 @@ export async function getImageBase64(
   return buffer.toString('base64');
 }
 
+export class BucketAccessDeniedError extends Error {
+  constructor(bucketName: string) {
+    super(
+      `Access denied: bucket "${bucketName}" is not in the allowed storage buckets. Configure ALLOWED_STORAGE_BUCKETS to allow additional buckets.`
+    );
+    this.name = 'BucketAccessDeniedError';
+  }
+}
+
 export function getAllowedStorageBuckets(): Set<string> {
   return resolveAllowedStorageBuckets(
     process.env.ALLOWED_STORAGE_BUCKETS,
@@ -63,9 +72,7 @@ export async function getImageFromStorage(image: string) {
   const allowedBuckets = getAllowedStorageBuckets();
 
   if (!allowedBuckets.has(bucketName)) {
-    throw new Error(
-      `Access denied: bucket "${bucketName}" is not in the allowed storage buckets. Configure ALLOWED_STORAGE_BUCKETS to allow additional buckets.`
-    );
+    throw new BucketAccessDeniedError(bucketName);
   }
 
   const expectedPrefix = `gs://${bucketName}/`;
