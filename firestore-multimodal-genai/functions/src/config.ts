@@ -85,7 +85,37 @@ function getSafetySettings(): GoogleAISafetySetting[] | VertexSafetySetting[] {
   }
 }
 
-const defaultBucketName = `${process.env.PROJECT_ID}.appspot.com`;
+const defaultBucketName = process.env.PROJECT_ID
+  ? `${process.env.PROJECT_ID}.appspot.com`
+  : undefined;
+
+export function resolveAllowedStorageBuckets(
+  allowedBucketsEnv?: string,
+  projectId?: string
+): Set<string> {
+  const allowed = new Set<string>();
+
+  if (allowedBucketsEnv !== undefined && allowedBucketsEnv !== '') {
+    for (const bucket of allowedBucketsEnv.split(',')) {
+      const normalized = bucket
+        .trim()
+        .replace(/^gs:\/\//, '')
+        .replace(/\/+$/, '');
+      if (normalized) {
+        allowed.add(normalized);
+      }
+    }
+    return allowed;
+  }
+
+  const trimmedProjectId = projectId?.trim();
+  if (trimmedProjectId) {
+    allowed.add(`${trimmedProjectId}.appspot.com`);
+    allowed.add(`${trimmedProjectId}.firebasestorage.app`);
+  }
+
+  return allowed;
+}
 
 const candidates = {
   field: process.env.CANDIDATES_FIELD || 'candidates',
@@ -132,7 +162,7 @@ export default {
     : 1024,
   apiKey: process.env.API_KEY,
   safetySettings: getSafetySettings(),
-  bucketName: process.env.BUCKET_NAME || defaultBucketName,
+  bucketName: defaultBucketName,
   imageField: process.env.IMAGE_FIELD,
   enableGenkitMonitoring: process.env.ENABLE_GENKIT_MONITORING === 'yes',
 } as Config;

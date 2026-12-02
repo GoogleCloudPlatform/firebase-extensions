@@ -30,7 +30,7 @@ import {
   GoogleAIPluginOptions,
 } from '@genkit-ai/google-genai';
 import {VertexPluginOptions} from '@genkit-ai/google-genai/lib/vertexai';
-import {getImageBase64} from './image_utils';
+import {BucketAccessDeniedError, getImageBase64} from './image_utils';
 import type {Config} from '../config';
 import {enableFirebaseTelemetry} from '@genkit-ai/firebase';
 
@@ -158,6 +158,9 @@ export class GenkitGenerativeClient extends GenerativeClient<
         );
       } catch (error) {
         logger.error('Failed to process image:', error);
+        if (error instanceof BucketAccessDeniedError) {
+          throw error;
+        }
         throw new Error('Image processing failed.');
       }
     }

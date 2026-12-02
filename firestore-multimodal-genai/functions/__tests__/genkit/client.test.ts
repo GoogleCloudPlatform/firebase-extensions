@@ -75,9 +75,25 @@ jest.mock('@genkit-ai/google-genai', () => {
   };
 });
 
-jest.mock('../../src/generative-client/image_utils.ts', () => ({
-  getImageBase64: jest.fn(() => Promise.resolve('base64EncodedImage')),
-}));
+import {
+  BucketAccessDeniedError,
+  getImageBase64,
+} from '../../src/generative-client/image_utils';
+
+jest.mock('../../src/generative-client/image_utils.ts', () => {
+  const prevProvider = process.env.GENERATIVE_AI_PROVIDER;
+  process.env.GENERATIVE_AI_PROVIDER = prevProvider || 'google-ai';
+  const actual = jest.requireActual(
+    '../../src/generative-client/image_utils.ts'
+  ) as {BucketAccessDeniedError: typeof BucketAccessDeniedError};
+  if (prevProvider === undefined) {
+    delete process.env.GENERATIVE_AI_PROVIDER;
+  }
+  return {
+    BucketAccessDeniedError: actual.BucketAccessDeniedError,
+    getImageBase64: jest.fn(() => Promise.resolve('base64EncodedImage')),
+  };
+});
 
 describe('GenkitGenerativeClient', () => {
   const mockConfig: Config = {
@@ -408,5 +424,36 @@ describe('GenkitGenerativeClient.shouldUseGenkitClient', () => {
     const result = GenkitGenerativeClient.shouldUseGenkitClient(baseConfig);
 
     expect(result).toBe(true);
+  });
+
+  it('should propagate BucketAccessDeniedError with bucket allowlist guidance', async () => {
+    const client = new GenkitGenerativeClient(baseConfig);
+    (getImageBase64 as jest.Mock).mockRejectedValueOnce(
+      new BucketAccessDeniedError('other-bucket')
+    );
+
+    await expect(
+      client.generate('Describe image', {image: 'gs://other-bucket/pic.png'})
+    ).rejects.toThrow(BucketAccessDeniedError);
+
+    (getImageBase64 as jest.Mock).mockRejectedValueOnce(
+      new BucketAccessDeniedError('other-bucket')
+    );
+    await expect(
+      client.generate('Describe image', {image: 'gs://other-bucket/pic.png'})
+    ).rejects.toThrow(
+      'Access denied: bucket "other-bucket" is not in the allowed storage buckets. Configure ALLOWED_STORAGE_BUCKETS to allow additional buckets.'
+    );
+  });
+
+  it('should wrap non-allowlist image errors as Image processing failed.', async () => {
+    const client = new GenkitGenerativeClient(baseConfig);
+    (getImageBase64 as jest.Mock).mockRejectedValueOnce(
+      new Error('corrupt image')
+    );
+
+    await expect(
+      client.generate('Describe image', {image: 'gs://test-project/pic.png'})
+    ).rejects.toThrow('Image processing failed.');
   });
 });
