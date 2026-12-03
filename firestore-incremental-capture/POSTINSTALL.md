@@ -118,6 +118,7 @@ gcloud functions add-iam-policy-binding ext-${param:EXT_INSTANCE_ID}-onHttpRunRe
 3. Invoke the endpoint using a Google OIDC identity token scoped to the function URL audience. Because `gcloud auth print-identity-token --audiences` requires service account credentials, human operators must impersonate an allowlisted service account (requires `roles/iam.serviceAccountTokenCreator` on `${RESTORE_SA}`) with `--include-email`:
 
 ```bash
+RESTORE_SA="restore-runner@${param:PROJECT_ID}.iam.gserviceaccount.com"
 FUNCTION_URL="https://${param:LOCATION}-${param:PROJECT_ID}.cloudfunctions.net/ext-${param:EXT_INSTANCE_ID}-onHttpRunRestoration"
 curl -m 70 -X POST "${FUNCTION_URL}" \
   -H "Authorization: Bearer $(gcloud auth print-identity-token --impersonate-service-account="${RESTORE_SA}" --audiences="${FUNCTION_URL}" --include-email)" \

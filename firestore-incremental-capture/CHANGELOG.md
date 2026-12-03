@@ -1,3 +1,7 @@
+## Version 0.1.1
+
+fix: enqueue only the validated `timestamp` field in `onHttpRunRestoration` (avoiding oversized or malformed Cloud Tasks payloads), remove unused env fallbacks, tighten unit tests, and repeat `RESTORE_SA` in `POSTINSTALL.md` step 3.
+
 ## Version 0.1.0
 
 fix(security): require Google OIDC ID token authentication and principal allowlist authorization (`AUTHORIZED_RESTORE_PRINCIPALS`) on `onHttpRunRestoration`. Upgrading users must configure `AUTHORIZED_RESTORE_PRINCIPALS` and remove `allUsers` from `roles/cloudfunctions.invoker` on `onHttpRunRestoration` (see `POSTINSTALL.md`).

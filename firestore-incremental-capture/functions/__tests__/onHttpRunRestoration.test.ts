@@ -49,7 +49,6 @@ jest.mock('../src/config', () => {
       projectId: 'demo-gcp',
       location: 'us-central1',
       instanceId: 'firestore-incremental-capture',
-      authorizedRestorePrincipals: [],
     },
     parseAuthorizedPrincipals: actual.parseAuthorizedPrincipals,
   };
@@ -58,6 +57,7 @@ jest.mock('../src/config', () => {
 import {onHttpRunRestorationHandler} from '../src/tasks/on_http_run_restoration_handler';
 
 function createMockResponse() {
+  let sent = false;
   const res: any = {
     statusCode: 200,
     body: undefined,
@@ -71,6 +71,10 @@ function createMockResponse() {
       return res;
     }),
     send: jest.fn((body: unknown) => {
+      if (sent) {
+        throw new Error('ERR_HTTP_HEADERS_SENT');
+      }
+      sent = true;
       res.body = body;
       return res;
     }),
@@ -85,9 +89,7 @@ describe('onHttpRunRestorationHandler', () => {
     jest.clearAllMocks();
     process.env = {...originalEnv};
     delete process.env.AUTHORIZED_RESTORE_PRINCIPALS;
-    delete process.env.RESTORATION_AUDIENCE;
     delete process.env.K_SERVICE;
-    delete process.env.FUNCTION_NAME;
     mockEnqueue.mockResolvedValue(undefined);
   });
 
@@ -240,9 +242,8 @@ describe('onHttpRunRestorationHandler', () => {
     expect(mockEnqueue).not.toHaveBeenCalled();
   });
 
-  test('prefers K_SERVICE over FUNCTION_NAME when computing expected audience', async () => {
+  test('uses K_SERVICE when computing expected audience', async () => {
     process.env.K_SERVICE = 'ext-custom-onHttpRunRestoration';
-    process.env.FUNCTION_NAME = 'onHttpRunRestoration';
     mockVerifyIdToken.mockRejectedValue(new Error('Invalid token'));
 
     const res = createMockResponse();
@@ -260,18 +261,19 @@ describe('onHttpRunRestorationHandler', () => {
       audience:
         'https://us-central1-demo-gcp.cloudfunctions.net/ext-custom-onHttpRunRestoration',
     });
+    expect(res.status).toHaveBeenCalledTimes(1);
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  test('enqueues restoration task and returns 200 for authorized caller', async () => {
+  test('enqueues only validated timestamp and normalizes token email casing', async () => {
     process.env.AUTHORIZED_RESTORE_PRINCIPALS =
       'other@example.com, Admin@Example.com ';
     mockVerifyIdToken.mockResolvedValue({
-      getPayload: () => ({email: 'admin@example.com', email_verified: true}),
+      getPayload: () => ({email: 'ADMIN@EXAMPLE.COM', email_verified: true}),
     });
 
     const timestamp = Math.floor(Date.now() / 1000) - 60;
-    const body = {timestamp};
+    const body = {timestamp, extra: 'ignored', '@type': 'unexpected'};
     const res = createMockResponse();
 
     await onHttpRunRestorationHandler(
@@ -287,7 +289,8 @@ describe('onHttpRunRestorationHandler', () => {
       'projects/demo-gcp/locations/us-central1/functions/onBackupRestore',
       'firestore-incremental-capture'
     );
-    expect(mockEnqueue).toHaveBeenCalledWith(body);
+    expect(mockEnqueue).toHaveBeenCalledWith({timestamp});
+    expect(res.status).toHaveBeenCalledTimes(1);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.body).toBe('Restoration task enqueued');
   });
