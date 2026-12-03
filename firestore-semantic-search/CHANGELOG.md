@@ -1,3 +1,13 @@
+## Version 0.2.0
+
+- **BREAKING** `fix(security)!`: enforce Firebase App Check (`enforceAppCheck: true`) and require a signed-in Firebase Auth user (`context.auth`) on `queryIndex` (with no parameter to disable enforcement). Apps without App Check or unauthenticated callers will receive `UNAUTHENTICATED`; ensure App Check and Firebase Auth sign-in are configured before upgrading.
+- **BREAKING** `queryIndex` now rejects `neighbours` values of `0`, above `100`, or anything that is not an integer or digit-only string (`invalid-argument`). Values like `"abc"` or `true` previously fell back to the default of `10` and now fail.
+
+## Version 0.1.11
+
+docs: fix `sourceUrl` and `releaseNotesUrl` links in `extension.yaml`
+docs: fix Vertex AI pricing link in PREINSTALL.md
+
 ## Version 0.1.10
 
 chore: bump runtime to Node.js 22

@@ -10,21 +10,7 @@ Make sure you enabled data **read & write access in Cloud Audit Log** for Vertex
 
 Once processing is complete, a Callable function will be available to the user to use for queries. Queries are just a string that will be matched against all data in the Index.
 
-Calling the function using the gcloud CLI:
-
-```bash
-gcloud functions --project ${param:PROJECT_ID} call ext-${param:EXT_INSTANCE_ID}-queryIndex --data '{"data": {"query":[""]}}'
-```
-
-Sample request body:
-
-```json
-{
-  "data": {
-    "query": ["I am a query"]
-  }
-}
-```
+> Note: Because `queryIndex` enforces Firebase App Check and requires a signed-in Firebase Auth user, call it from your client application using the Firebase Client SDK with App Check and Auth initialized (see **Example client integration** below).
 
 Sample response:
 
