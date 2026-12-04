@@ -1,3 +1,7 @@
+## Version 0.2.1
+
+- chore: update dependencies to fix npm audit advisories
+
 ## Version 0.2.0
 
 - **BREAKING** `fix(security)!`: enforce Firebase App Check (`enforceAppCheck: true`) and require a signed-in Firebase Auth user (`context.auth`) on `queryIndex` (with no parameter to disable enforcement). Apps without App Check or unauthenticated callers will receive `UNAUTHENTICATED`; ensure App Check and Firebase Auth sign-in are configured before upgrading.
