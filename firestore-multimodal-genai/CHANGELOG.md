@@ -1,3 +1,7 @@
+## Version 1.2.1
+
+- chore: update dependencies to fix npm audit advisories
+
 ## Version 1.2.0
 
 - fix(security): restrict `gs://` image reads to allowed Cloud Storage buckets and reduce IAM role from `storage.objectAdmin` to `storage.objectViewer`. Installs reading images from a non-default bucket must now set `ALLOWED_STORAGE_BUCKETS`.
