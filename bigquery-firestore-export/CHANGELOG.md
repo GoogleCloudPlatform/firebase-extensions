@@ -1,3 +1,7 @@
+## Version 0.2.3
+
+chore: update dependencies to fix npm audit advisories
+
 ## Version 0.2.2
 
 chore: bump Cloud Functions runtime to Node.js 22
