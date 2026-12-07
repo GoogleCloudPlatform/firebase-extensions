@@ -66,13 +66,17 @@ If the required roles are not granted, the extension will log an error but conti
 When installing this extension you will be prompted to pick a Gemini model.
 
 For Google AI the list of supported models is [here](https://ai.google.dev/models/gemini), and this parameter should be set to the model name, the second segment of the model code (for
-example `models/gemini-1.0-pro` should be chosen as `gemini-1.0-pro`).
+example `models/gemini-3.8-flash` should be chosen as `gemini-3.8-flash`).
 
-For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models).
+For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models). On Vertex AI, current Gemini models are only served from the `global`, `us` and `eu` locations, so keep the **Vertex AI API Location** parameter set to one of those (the default is `global`).
+
+The default model is `gemini-3.8-flash`. Other current models include `gemini-4-carbon` (most capable), `gemini-4-neon` (faster than Carbon) and `gemini-3.5-flash-lite` (cheapest).
+
+If an install is still set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models).
 
 #### Multimodal Prompts
 
-Many Gemini models, such as **Gemini 1.5 Flash**, support multimodal prompts, allowing both text and image inputs. This feature is not supported by text-only models like `gemini-1.0-pro`.
+All current Gemini models, such as **Gemini 4 Carbon** and **Gemini 4 Neon**, support multimodal prompts, allowing both text and image inputs.
 
 **Image Field Configuration:**  
 During installation, you may specify an **Image Field**. This installation parameter is a string which corresponds to a field in Cloud Firestore documents.
@@ -81,17 +85,15 @@ When you select these options, any document handled by the extension must contai
 
 By default, Cloud Storage image reads are restricted to your project's default Firebase Storage buckets (`{PROJECT_ID}.appspot.com` and `{PROJECT_ID}.firebasestorage.app`). To read images from other buckets, configure the optional **Allowed Cloud Storage buckets** (`ALLOWED_STORAGE_BUCKETS`) parameter with a comma-separated list of allowed bucket names. Because the extension reads objects using `firebase-admin` (which bypasses Cloud Storage Security Rules within allowed buckets), ensure your Firestore Security Rules restrict who can write image URLs to the watched collection.
 
-##### Gemini Pro Vision (deprecated)
-
-This extension has historically supported calls to the (now deprecated) Gemini Pro Vision model on Google AI and Vertex AI APIs.
+##### Image requirements
 
 If you configure an image field, every document handled by the extension must contain it. A document without an image is marked as errored rather than answered from the prompt alone.
 
-The Gemini Pro Vision API has a limit on image sizes. For Google AI this limit is currently 1MB, and for Vertex AI this limit is 4MB. This extension compress and resize images that fall above this limit.
+This extension compresses and resizes images larger than 1MB for Google AI, or 4MB for Vertex AI, before sending them to the model.
 
 ### Troubleshooting timeout/PROCESSING errors
 
-This extension will update the state of a document that is being processed within that status field of that document. When using Gemini Pro Vision with large images, there is a possibility that the process of compressing and resizing the image will exceed the extension's cloud function memory. By default this extension deploys a cloud function with 2GiB of memory, which should handle most use cases. If for some reason this is too much memory, you may reconfigure the function in the GCP console.
+This extension will update the state of a document that is being processed within that status field of that document. When using multimodal prompts with large images, there is a possibility that the process of compressing and resizing the image will exceed the extension's cloud function memory. By default this extension deploys a cloud function with 2GiB of memory, which should handle most use cases. If for some reason this is too much memory, you may reconfigure the function in the GCP console.
 
 ### Regenerating a response
 

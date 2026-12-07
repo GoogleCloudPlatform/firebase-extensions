@@ -34,25 +34,25 @@ The extension gives you a choice of what provider to use for the available model
 ## About the models
 
 For Google AI the list of supported models is [here](https://ai.google.dev/models/gemini), and this parameter should be set to the model name, the second segment of the model code (for
-example `models/gemini-1.0-pro` should be chosen as `gemini-1.0-pro`).
+example `models/gemini-3.8-flash` should be chosen as `gemini-3.8-flash`).
 
-For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models).
+For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models). On Vertex AI, current Gemini models are only served from the `global`, `us` and `eu` locations.
+
+If this instance is set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models). To pick a different model, reconfigure the extension.
 
 #### Multimodal Prompts
 
-Many of the Gemini models accept multimodal prompts. This extension allows for multimodal prompting with images using such models. Note that this feature is not supported for models such as `gemini-1.0-pro` which do not allow multimodal prompts.
+All current Gemini models, such as `gemini-4-carbon` and `gemini-4-neon`, accept multimodal prompts. This extension allows for multimodal prompting with images using such models.
 
 On installation you may pick an `image` field. The image field must be the Cloud Storage URL of an object (e.g `gs://my-bucket.appspot.com/filename.png`). This image will then be provided as part of the prompt.
 
 By default, the extension only reads images from your project's default Cloud Storage buckets (`${param:PROJECT_ID}.appspot.com` and `${param:PROJECT_ID}.firebasestorage.app`). To allow custom or additional buckets, configure the **Allowed Cloud Storage buckets** (`ALLOWED_STORAGE_BUCKETS`) extension parameter. Note that the extension reads objects via `firebase-admin`, which bypasses Cloud Storage Security Rules within allowed buckets; use Firestore Security Rules to control who can write image URLs to **${param:COLLECTION_NAME}**.
 
-##### Gemini Pro Vision (deprecated)
-
-This extension has historically supported calls to the (now deprecated) Gemini Pro Vision model on Google AI and Vertex AI APIs.
+##### Image requirements
 
 If you configure an image field, every document handled by the extension must contain it. A document without an image is marked as errored rather than answered from the prompt alone.
 
-The Gemini Pro Vision API has a limit on image sizes. For Google AI this limit is currently 1MB, and for Vertex AI this limit is 4MB. This extension compress and resize images that fall above this limit.
+This extension compresses and resizes images larger than 1MB for Google AI, or 4MB for Vertex AI, before sending them to the model.
 
 ## Handling errors
 

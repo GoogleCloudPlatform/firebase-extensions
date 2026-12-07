@@ -74,13 +74,17 @@ If the required roles are not granted, the extension will log an error but conti
 When installing this extension you will be prompted to pick a Gemini model.
 
 For Google AI the list of supported models is [here](https://ai.google.dev/models/gemini), and this parameter should be set to the model name, the second segment of the model code (for
-example `models/gemini-1.0-pro` should be chosen as `gemini-1.0-pro`).
+example `models/gemini-3.8-flash` should be chosen as `gemini-3.8-flash`).
 
-For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models).
+For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models). On Vertex AI, current Gemini models are only served from the `global`, `us` and `eu` locations, so keep the **Vertex AI API Location** parameter set to one of those (the default is `global`).
+
+The default model is `gemini-3.8-flash`. Other current models include `gemini-4-carbon` (most capable), `gemini-4-neon` (faster than Carbon) and `gemini-3.5-flash-lite` (cheapest).
+
+If an install is still set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models).
 
 #### Multimodal Prompts
 
-Many Gemini models, such as **Gemini 1.5 Flash**, support multimodal prompts, allowing both text and image inputs. This feature is not supported by text-only models like `gemini-1.0-pro`.
+All current Gemini models, such as **Gemini 4 Carbon** and **Gemini 4 Neon**, support multimodal prompts, allowing both text and image inputs.
 
 **Image Field Configuration:**  
 During installation, you may specify an **Image Field**. This installation parameter is a string which corresponds to a field in Cloud Firestore documents.
@@ -89,17 +93,15 @@ When you select these options, any document handled by the extension must contai
 
 By default, Cloud Storage image reads are restricted to your project's default Firebase Storage buckets (`{PROJECT_ID}.appspot.com` and `{PROJECT_ID}.firebasestorage.app`). To read images from other buckets, configure the optional **Allowed Cloud Storage buckets** (`ALLOWED_STORAGE_BUCKETS`) parameter with a comma-separated list of allowed bucket names. Because the extension reads objects using `firebase-admin` (which bypasses Cloud Storage Security Rules within allowed buckets), ensure your Firestore Security Rules restrict who can write image URLs to the watched collection.
 
-##### Gemini Pro Vision (deprecated)
-
-This extension has historically supported calls to the (now deprecated) Gemini Pro Vision model on Google AI and Vertex AI APIs.
+##### Image requirements
 
 If you configure an image field, every document handled by the extension must contain it. A document without an image is marked as errored rather than answered from the prompt alone.
 
-The Gemini Pro Vision API has a limit on image sizes. For Google AI this limit is currently 1MB, and for Vertex AI this limit is 4MB. This extension compress and resize images that fall above this limit.
+This extension compresses and resizes images larger than 1MB for Google AI, or 4MB for Vertex AI, before sending them to the model.
 
 ### Troubleshooting timeout/PROCESSING errors
 
-This extension will update the state of a document that is being processed within that status field of that document. When using Gemini Pro Vision with large images, there is a possibility that the process of compressing and resizing the image will exceed the extension's cloud function memory. By default this extension deploys a cloud function with 2GiB of memory, which should handle most use cases. If for some reason this is too much memory, you may reconfigure the function in the GCP console.
+This extension will update the state of a document that is being processed within that status field of that document. When using multimodal prompts with large images, there is a possibility that the process of compressing and resizing the image will exceed the extension's cloud function memory. By default this extension deploys a cloud function with 2GiB of memory, which should handle most use cases. If for some reason this is too much memory, you may reconfigure the function in the GCP console.
 
 ### Regenerating a response
 
@@ -130,7 +132,7 @@ This extension uses other Firebase and Google Cloud Platform services, which hav
 
 * Gemini API Provider: This extension makes use of the Gemini family of large language models. Currently the extension supports the Google AI Gemini API (for developers) and the Vertex AI Gemini API. Learn more about the differences between the Google AI and Vertex AI Gemini APIs here.
 
-* Gemini model: Input the name of the Gemini model you would like to use. To view available models for each provider, see: [Vertex AI Gemini models](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models), [Google AI Gemini models](https://ai.google.dev/models/gemini). Note: On Vertex AI, Gemini 3.x models (including the default 'gemini-3.6-flash') and any models in preview are only served from the 'global', 'us' and 'eu' endpoints, so Vertex AI API Location must be set to one of those - a single region such as 'us-central1' will fail. Note: Gemini 3.x deprecates the Temperature, Nucleus sampling probability and Sampling strategy parameters below; custom values are ignored.
+* Gemini model: Input the name of the Gemini model you would like to use. To view available models for each provider, see: [Vertex AI Gemini models](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models), [Google AI Gemini models](https://ai.google.dev/models/gemini). Defaults to 'gemini-3.8-flash' (cost-effective, high quality). Other current models include 'gemini-4-carbon' (most capable), 'gemini-4-neon' (faster than Carbon) and 'gemini-3.5-flash-lite' (cheapest). All of them accept text and image prompts. A retired model id, such as 'gemini-2.5-flash', is swapped for its replacement automatically. Note: On Vertex AI, current Gemini models are only served from the 'global', 'us' and 'eu' endpoints, so Vertex AI API Location must be set to one of those - a single region such as 'us-central1' will fail. Note: Gemini 3.x and later deprecate the Temperature, Nucleus sampling probability and Sampling strategy parameters below; custom values are ignored.
 
 * Google AI API Key: If you have selected Google AI as your provider, then this parameteris required. If you have instead selected Vertex AI, then this parameter is not required, and application default credentials will be used.
 
@@ -138,19 +140,19 @@ This extension uses other Firebase and Google Cloud Platform services, which hav
 
 * Prompt: This is the text that you want the Gemini API to generate a response for. It can be free-form text or it can use handlebars variables to substitute values from the Firestore document. For example if you set this parameter as "What is the capital of {{ country }}?"
 
-* Image field (Gemini Vision Models ONLY): A document field containing a cloud storage URL of an image, or a base64 string of an image. Note that this field is only supported by Gemini, and only with the Gemini Pro Vision models. If you are using a text-only model, you should leave this field blank.
+* Image field (multimodal prompts): A document field containing a cloud storage URL of an image, or a base64 string of an image, to send to the model with the prompt. All current Gemini models accept images. Leave this field blank for text-only prompts.
 
 * Response Field: The field in the message document into which to put the response.
 
 * Cloud Functions location: Where do you want to deploy the functions created for this extension? For help selecting a location, refer to the [location selection guide](https://firebase.google.com/docs/functions/locations). Note that Generative AI on Vertex AI is only available in the regions listed [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/locations-genai). A list of languages and regions supported by the Gemini API on Google AI is [here](https://ai.google.dev/available_regions).
 
-* Vertex AI API Location: If you are using Vertex AI as your provider, which location should be used for the Vertex AI API? This can differ from the Cloud Functions location. Defaults to 'Global'. Gemini 3.x models, including the default 'gemini-3.6-flash', and any models in preview are only served from the 'global', 'us' and 'eu' endpoints - a single region such as 'us-central1' returns an error for those models. Only pick a single region if the model you selected is served there. See [available locations](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations).
+* Vertex AI API Location: If you are using Vertex AI as your provider, which location should be used for the Vertex AI API? This can differ from the Cloud Functions location. Defaults to 'Global'. Current Gemini models, including the default 'gemini-3.8-flash', and any models in preview are only served from the 'global', 'us' and 'eu' endpoints - a single region such as 'us-central1' returns an error for those models. Only pick a single region if the model you selected is served there. See [available locations](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations).
 
-* Temperature: Controls the randomness of the output. Values can range over [0,1], inclusive. A value closer to 1 will produce responses that are more varied, while a value closer to 0 will typically result in less surprising responses from the model. Note: Gemini 3.x deprecates this control - the Vertex AI model card for 'gemini-3.6-flash' states that custom values are ignored. It still applies to Gemini 2.5 models, which retire in October 2026.
+* Temperature: Controls the randomness of the output. Values can range over [0,1], inclusive. A value closer to 1 will produce responses that are more varied, while a value closer to 0 will typically result in less surprising responses from the model. Note: Gemini 3.x and later deprecate this control and ignore custom values.
 
-* Nucleus sampling probability: If specified, nucleus sampling will be used as the decoding strategy. Nucleus sampling considers the smallest set of tokens whose probability sum is at least a fixed value. Enter a value between 0 and 1. Note: Gemini 3.x deprecates this control and ignores custom values. It still applies to Gemini 2.5 models, which retire in October 2026.
+* Nucleus sampling probability: If specified, nucleus sampling will be used as the decoding strategy. Nucleus sampling considers the smallest set of tokens whose probability sum is at least a fixed value. Enter a value between 0 and 1. Note: Gemini 3.x and later deprecate this control and ignore custom values.
 
-* Sampling strategy parameter: If specified, top-k sampling will be used as the decoding strategy. Top-k sampling considers the set of topK most probable tokens. Note: Gemini 3.x deprecates this control and ignores custom values. It still applies to Gemini 2.5 models, which retire in October 2026.
+* Sampling strategy parameter: If specified, top-k sampling will be used as the decoding strategy. Top-k sampling considers the set of topK most probable tokens. Note: Gemini 3.x and later deprecate this control and ignore custom values.
 
 * Candidate count: When set to an integer higher than one, additional candidate responses, up to the specified number, will be stored in Firestore under the 'candidates' field.
 

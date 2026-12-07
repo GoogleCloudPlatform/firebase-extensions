@@ -22,6 +22,45 @@ export enum GenerativeAIProvider {
   VERTEX_AI = 'vertex-ai',
 }
 
+/** Model used when `MODEL` is unset. Matches the `MODEL` default in extension.yaml. */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+
+/**
+ * Retired Gemini models, mapped to the model that replaces them. Updating the
+ * extension keeps the stored `MODEL` value, so older installs may still have
+ * one of these set. Every one of them is shut down or no longer served on at
+ * least one provider, so swap it for a model that works.
+ */
+export const RETIRED_GEMINI_MODELS: Record<string, string> = {
+  'gemini-pro': 'gemini-3.8-flash',
+  'gemini-pro-vision': 'gemini-3.8-flash',
+  'gemini-1.0-pro': 'gemini-3.8-flash',
+  'gemini-1.0-pro-vision': 'gemini-3.8-flash',
+  'gemini-1.5-pro': 'gemini-3.8-flash',
+  'gemini-1.5-flash': 'gemini-3.8-flash',
+  'gemini-1.5-flash-8b': 'gemini-3.5-flash-lite',
+  'gemini-2.0-flash': 'gemini-3.8-flash',
+  'gemini-2.0-flash-lite': 'gemini-3.5-flash-lite',
+  'gemini-2.5-pro': 'gemini-3.8-flash',
+  'gemini-2.5-flash': 'gemini-3.8-flash',
+  'gemini-2.5-flash-lite': 'gemini-3.5-flash-lite',
+  'gemini-3-pro-preview': 'gemini-3.8-flash',
+};
+
+/**
+ * Returns the model to call for a `MODEL` value: the default when unset, the
+ * replacement for a retired model (including pinned versions such as
+ * `gemini-1.5-flash-002`), and any other id unchanged.
+ */
+export function resolveGeminiModel(model?: string): string {
+  const id = model?.trim();
+  if (!id) return DEFAULT_GEMINI_MODEL;
+  const unversioned = id.replace(/-\d{3}$/, '');
+  return RETIRED_GEMINI_MODELS[unversioned] ?? id;
+}
+
+const model = resolveGeminiModel(process.env.MODEL);
+
 export interface Config {
   vertex: {
     model: string;
@@ -131,13 +170,13 @@ const candidates = {
 
 export default {
   vertex: {
-    model: process.env.MODEL!,
+    model,
   },
   googleAi: {
-    model: process.env.MODEL!,
+    model,
     apiKey: process.env.API_KEY,
   },
-  model: process.env.MODEL!,
+  model,
   location: process.env.LOCATION!,
   projectId: process.env.PROJECT_ID!,
   instanceId: process.env.EXT_INSTANCE_ID!,

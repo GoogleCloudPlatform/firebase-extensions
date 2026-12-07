@@ -1,5 +1,5 @@
 name: firestore-multimodal-genai
-version: 1.2.1
+version: 1.2.2
 specVersion: v1beta
 
 icon: icon.png
@@ -118,21 +118,26 @@ params:
       available models for each provider, see: [Vertex AI Gemini
       models](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models),
       [Google AI Gemini models](https://ai.google.dev/models/gemini).
-      Note: On Vertex AI, Gemini 3.x models (including the default
-      'gemini-3.6-flash') and any models in preview are only served from the
+      Defaults to 'gemini-3.8-flash' (cost-effective, high quality). Other
+      current models include 'gemini-4-carbon' (most capable), 'gemini-4-neon'
+      (faster than Carbon) and 'gemini-3.5-flash-lite' (cheapest). All of them
+      accept text and image prompts. A retired model id, such as
+      'gemini-2.5-flash', is swapped for its replacement automatically.
+      Note: On Vertex AI, current Gemini models are only served from the
       'global', 'us' and 'eu' endpoints, so Vertex AI API Location must be set to
       one of those - a single region such as 'us-central1' will fail.
-      Note: Gemini 3.x deprecates the Temperature, Nucleus sampling probability
-      and Sampling strategy parameters below; custom values are ignored.
+      Note: Gemini 3.x and later deprecate the Temperature, Nucleus sampling
+      probability and Sampling strategy parameters below; custom values are
+      ignored.
     type: string
     validationRegex: ^[a-zA-Z0-9][a-zA-Z0-9.\-_/]*$
     validationErrorMessage:
       Please specify a model id with no spaces, for example
-      'gemini-3.6-flash'. Model ids are not validated against the provider at
+      'gemini-3.8-flash'. Model ids are not validated against the provider at
       install time - an id the provider does not serve will fail at request
       time.
     required: true
-    default: gemini-3.6-flash
+    default: gemini-3.8-flash
     immutable: false
 
   - param: API_KEY
@@ -170,12 +175,12 @@ params:
     immutable: false
 
   - param: IMAGE_FIELD
-    label: Image field (Gemini Vision Models ONLY)
+    label: Image field (multimodal prompts)
     description: >-
       A document field containing a cloud storage URL of an image, or a base64
-      string of an image. Note that this field is only supported by Gemini, and
-      only with the Gemini Pro Vision models. If you are using a text-only
-      model, you should leave this field blank.
+      string of an image, to send to the model with the prompt. All current
+      Gemini models accept images. Leave this field blank for text-only
+      prompts.
     type: string
     required: false
     immutable: false
@@ -254,15 +259,15 @@ params:
     description: >-
       If you are using Vertex AI as your provider, which location should be used
       for the Vertex AI API? This can differ from the Cloud Functions location.
-      Defaults to 'Global'. Gemini 3.x models, including the default
-      'gemini-3.6-flash', and any models in preview are only served from the
+      Defaults to 'Global'. Current Gemini models, including the default
+      'gemini-3.8-flash', and any models in preview are only served from the
       'global', 'us' and 'eu' endpoints - a single region such as 'us-central1'
       returns an error for those models. Only pick a single region if the model
       you selected is served there. See [available
       locations](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations).
     type: select
     options:
-      - label: Global (default, required for Gemini 3.x and preview models)
+      - label: Global (default, required for current Gemini models)
         value: global
       - label: United States (multi-region)
         value: us
@@ -320,10 +325,8 @@ params:
       Controls the randomness of the output. Values can range over [0,1],
       inclusive. A value closer to 1 will produce responses that are more
       varied, while a value closer to 0 will typically result in less surprising
-      responses from the model. Note: Gemini 3.x deprecates this control - the
-      Vertex AI model card for 'gemini-3.6-flash' states that custom values are
-      ignored. It still applies to Gemini 2.5 models, which retire in October
-      2026.
+      responses from the model. Note: Gemini 3.x and later deprecate this
+      control and ignore custom values.
     type: string
     validationRegex: ^(?:0*(?:\.\d+)?|1(\.0*)?)$
     validationErrorMessage:
@@ -337,8 +340,7 @@ params:
       If specified, nucleus sampling will be used as the decoding strategy.
       Nucleus sampling considers the smallest set of tokens whose probability
       sum is at least a fixed value. Enter a value between 0 and 1. Note: Gemini
-      3.x deprecates this control and ignores custom values. It still applies to
-      Gemini 2.5 models, which retire in October 2026.
+      3.x and later deprecate this control and ignore custom values.
     type: string
     validationRegex: ^(?:0*(?:\.\d+)?|1(\.0*)?)$
     validationErrorMessage:
@@ -351,8 +353,7 @@ params:
     description: >-
       If specified, top-k sampling will be used as the decoding strategy. Top-k
       sampling considers the set of topK most probable tokens. Note: Gemini 3.x
-      deprecates this control and ignores custom values. It still applies to
-      Gemini 2.5 models, which retire in October 2026.
+      and later deprecate this control and ignore custom values.
     type: string
     validationRegex: ^[1-9][0-9]*
     validationErrorMessage: Please specify a positive integer.
