@@ -24,6 +24,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   RETIRED_GEMINI_MODELS,
   VERTEX_AI_RETIRED_GEMINI_MODELS,
+  replacementModelLocation,
   resolveGeminiModel,
 } from '../src/config';
 
@@ -90,5 +91,83 @@ describe('resolveGeminiModel', () => {
       expect(resolveGeminiModel(replacement, 'google-ai')).toBe(replacement);
       expect(resolveGeminiModel(replacement, 'vertex-ai')).toBe(replacement);
     }
+  });
+});
+
+describe('replacementModelLocation', () => {
+  test.each([
+    ['global', 'global'],
+    ['us', 'us'],
+    ['eu', 'eu'],
+    [undefined, 'global'],
+    ['', 'global'],
+    ['us-central1', 'us'],
+    ['us-east4', 'us'],
+    ['europe-west1', 'eu'],
+    ['europe-central2', 'eu'],
+    ['asia-northeast1', 'global'],
+    ['northamerica-northeast1', 'global'],
+    ['australia-southeast1', 'global'],
+  ])('moves %s to %s', (location, expected) => {
+    expect(replacementModelLocation(location)).toBe(expected);
+  });
+});
+
+describe('config Vertex AI location', () => {
+  const env = process.env;
+
+  afterEach(() => {
+    process.env = env;
+    jest.resetModules();
+  });
+
+  const loadConfig = (vars: Record<string, string>) => {
+    process.env = {...env, ...vars};
+    let config: any;
+    jest.isolateModules(() => {
+      config = require('../src/config').default;
+    });
+    return config;
+  };
+
+  test('moves a replaced Vertex AI model off a single region', () => {
+    const config = loadConfig({
+      GENERATIVE_AI_PROVIDER: 'vertex-ai',
+      MODEL: 'gemini-2.5-flash',
+      VERTEX_AI_PROVIDER_LOCATION: 'us-central1',
+    });
+    expect(config.model).toBe('gemini-3.8-flash');
+    expect(config.vertexAiLocation).toBe('us');
+  });
+
+  test('uses the Cloud Functions location when set to "null"', () => {
+    const config = loadConfig({
+      GENERATIVE_AI_PROVIDER: 'vertex-ai',
+      MODEL: 'gemini-3.6-flash',
+      VERTEX_AI_PROVIDER_LOCATION: 'null',
+      LOCATION: 'europe-west1',
+    });
+    expect(config.model).toBe('gemini-3.8-flash');
+    expect(config.vertexAiLocation).toBe('eu');
+  });
+
+  test('keeps the location of a model that is not replaced', () => {
+    const config = loadConfig({
+      GENERATIVE_AI_PROVIDER: 'vertex-ai',
+      MODEL: 'gemini-4-carbon',
+      VERTEX_AI_PROVIDER_LOCATION: 'us-central1',
+    });
+    expect(config.model).toBe('gemini-4-carbon');
+    expect(config.vertexAiLocation).toBe('us-central1');
+  });
+
+  test('keeps the location for Google AI', () => {
+    const config = loadConfig({
+      GENERATIVE_AI_PROVIDER: 'google-ai',
+      MODEL: 'gemini-2.5-flash',
+      VERTEX_AI_PROVIDER_LOCATION: 'us-central1',
+    });
+    expect(config.model).toBe('gemini-3.8-flash');
+    expect(config.vertexAiLocation).toBe('us-central1');
   });
 });

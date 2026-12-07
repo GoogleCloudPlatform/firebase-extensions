@@ -16,6 +16,7 @@
 import {SafetySetting as VertexSafetySetting} from '@google-cloud/vertexai';
 
 import {SafetySetting as GoogleAISafetySetting} from '@google/generative-ai';
+import {logger} from 'firebase-functions';
 
 export enum GenerativeAIProvider {
   GOOGLE_AI = 'google-ai',
@@ -74,10 +75,47 @@ export function resolveGeminiModel(model?: string, provider?: string): string {
   );
 }
 
+/**
+ * The Vertex AI location to use for a replacement model. Replacement models
+ * are only served from the `global`, `us` and `eu` endpoints, so a single
+ * region moves to the multi-region that contains it, or to `global`.
+ */
+export function replacementModelLocation(location?: string): string {
+  if (!location || ['global', 'us', 'eu'].includes(location)) {
+    return location || 'global';
+  }
+  if (location.startsWith('us-')) return 'us';
+  if (location.startsWith('europe-')) return 'eu';
+  return 'global';
+}
+
+const configuredModel = process.env.MODEL;
 const model = resolveGeminiModel(
-  process.env.MODEL,
+  configuredModel,
   process.env.GENERATIVE_AI_PROVIDER
 );
+const modelReplaced = !!configuredModel && model !== configuredModel;
+
+const configuredVertexAiLocation =
+  process.env.VERTEX_AI_PROVIDER_LOCATION == 'null'
+    ? process.env.LOCATION!
+    : process.env.VERTEX_AI_PROVIDER_LOCATION!;
+// A retired model's replacement may not be served from the old location.
+const vertexAiLocation =
+  modelReplaced &&
+  process.env.GENERATIVE_AI_PROVIDER === GenerativeAIProvider.VERTEX_AI
+    ? replacementModelLocation(configuredVertexAiLocation)
+    : configuredVertexAiLocation;
+
+if (modelReplaced) {
+  logger.warn(
+    `Model '${configuredModel}' is retired or no longer available, using '${model}' instead` +
+      (vertexAiLocation !== configuredVertexAiLocation
+        ? ` in Vertex AI location '${vertexAiLocation}'.`
+        : '.') +
+      ' Reconfigure the extension to choose a model.'
+  );
+}
 
 export interface Config {
   vertex: {
@@ -210,10 +248,7 @@ export default {
   topK: process.env.TOP_K ? parseInt(process.env.TOP_K) : undefined,
   candidates,
   provider: process.env.GENERATIVE_AI_PROVIDER,
-  vertexAiLocation:
-    process.env.VERTEX_AI_PROVIDER_LOCATION == 'null'
-      ? process.env.LOCATION!
-      : process.env.VERTEX_AI_PROVIDER_LOCATION,
+  vertexAiLocation,
   maxOutputTokensVertex: process.env.MAX_OUTPUT_TOKENS
     ? parseInt(process.env.MAX_OUTPUT_TOKENS)
     : 1024,
