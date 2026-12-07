@@ -1,3 +1,10 @@
+## Version 0.1.2
+
+- fix: default `MODEL` to `gemini-3.8-flash`. Vertex AI blocks `gemini-3.6-flash` for new and inactive projects from 19 November 2026 and shuts it down on 28 January 2027, so the old default already fails on Vertex AI for many projects.
+- fix: replace a retired `MODEL` with a current one at startup and log a warning, because updating the extension keeps the stored value. `gemini-pro`, `gemini-pro-vision`, `gemini-1.0-pro*`, `gemini-1.5-pro*`, `gemini-1.5-flash*`, `gemini-2.0-flash*`, `gemini-2.5-pro`, `gemini-2.5-flash` and `gemini-3-pro-preview` use `gemini-3.8-flash`; their `flash-lite` and `flash-8b` variants use `gemini-3.5-flash-lite`. A `-00N` version suffix is ignored. On Vertex AI only, `gemini-3.6-flash` also uses `gemini-3.8-flash`; Google AI still serves it.
+- fix: when a model is replaced on Vertex AI and the location is a single region, use `us` for `us-*` regions, `eu` for `europe-*` regions and `global` otherwise. The replacement models are only served from the `global`, `us` and `eu` endpoints.
+- docs: list `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-carbon` and `gemini-4-neon` as example models.
+
 ## Version 0.1.1
 
 - docs: fix `sourceUrl` and `releaseNotesUrl` links in `extension.yaml`

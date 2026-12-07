@@ -17,6 +17,8 @@
 import {SafetySetting as VertexSafetySetting} from '@google-cloud/vertexai';
 
 import {SafetySetting as GoogleAISafetySetting} from '@google/generative-ai';
+import {logger} from './logger';
+import {replacementModelLocation, resolveGeminiModel} from './models';
 
 export enum GenerativeAIProvider {
   GOOGLE_AI = 'google-ai',
@@ -98,19 +100,44 @@ function getSafetySettings(): GoogleAISafetySetting[] | VertexSafetySetting[] {
 // Validate required environment variables before creating config
 validateRequiredEnvVars();
 
+const provider =
+  (process.env.GENERATIVE_AI_PROVIDER as GenerativeAIProvider) ||
+  GenerativeAIProvider.GOOGLE_AI;
+
+const configuredModel = process.env.MODEL!;
+const model = resolveGeminiModel(configuredModel, provider);
+const modelReplaced = model !== configuredModel;
+
+const configuredModelLocation =
+  process.env.VERTEX_AI_MODEL_LOCATION == 'null'
+    ? process.env.LOCATION
+    : process.env.VERTEX_AI_MODEL_LOCATION;
+// A retired model's replacement may not be served from the old location.
+const modelLocation =
+  modelReplaced && provider === GenerativeAIProvider.VERTEX_AI
+    ? replacementModelLocation(configuredModelLocation)
+    : configuredModelLocation;
+
+if (modelReplaced) {
+  logger.warn(
+    `Model '${configuredModel}' is retired or no longer available, using '${model}' instead` +
+      (modelLocation !== configuredModelLocation
+        ? ` in Vertex AI location '${modelLocation}'.`
+        : '.') +
+      ' Reconfigure the extension to choose a model.'
+  );
+}
+
 const config: Config = {
   vertex: {
-    model: process.env.MODEL!,
-    modelLocation:
-      process.env.VERTEX_AI_MODEL_LOCATION == 'null'
-        ? process.env.LOCATION
-        : process.env.VERTEX_AI_MODEL_LOCATION,
+    model,
+    modelLocation,
   },
   googleAi: {
-    model: process.env.MODEL!,
+    model,
     apiKey: process.env.API_KEY,
   },
-  model: process.env.MODEL!,
+  model,
   context: process.env.CONTEXT,
   location: process.env.LOCATION!,
   projectId: process.env.PROJECT_ID!,
@@ -135,9 +162,7 @@ const config: Config = {
     : 1,
   candidatesField: process.env.CANDIDATES_FIELD || 'candidates',
   safetySettings: getSafetySettings(),
-  provider:
-    (process.env.GENERATIVE_AI_PROVIDER as GenerativeAIProvider) ||
-    GenerativeAIProvider.GOOGLE_AI,
+  provider,
   maxOutputTokens: process.env.MAX_OUTPUT_TOKENS
     ? parseInt(process.env.MAX_OUTPUT_TOKENS)
     : undefined,
