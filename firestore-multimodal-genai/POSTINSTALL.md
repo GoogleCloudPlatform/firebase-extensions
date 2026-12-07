@@ -38,7 +38,7 @@ example `models/gemini-3.8-flash` should be chosen as `gemini-3.8-flash`).
 
 For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/docs/generative-ai/learn/models). On Vertex AI, current Gemini models are only served from the `global`, `us` and `eu` locations.
 
-If this instance is set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models). To pick a different model, reconfigure the extension.
+If this instance is set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models). On Vertex AI, `gemini-3.6-flash` is also replaced with `gemini-3.8-flash`, because Vertex AI no longer serves it. To pick a different model, reconfigure the extension.
 
 #### Multimodal Prompts
 

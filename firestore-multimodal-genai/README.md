@@ -80,7 +80,7 @@ For Vertex AI, the list of models is [here](https://cloud.google.com/vertex-ai/d
 
 The default model is `gemini-3.8-flash`. Other current models include `gemini-4-carbon` (most capable), `gemini-4-neon` (faster than Carbon) and `gemini-3.5-flash-lite` (cheapest).
 
-If an install is still set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models).
+If an install is still set to a retired model, such as `gemini-2.5-flash`, the extension uses its replacement instead (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` for retired Flash Lite models). On Vertex AI, `gemini-3.6-flash` is also replaced with `gemini-3.8-flash`, because Vertex AI no longer serves it.
 
 #### Multimodal Prompts
 

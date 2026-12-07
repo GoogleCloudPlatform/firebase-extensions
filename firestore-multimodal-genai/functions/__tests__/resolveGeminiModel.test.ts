@@ -23,6 +23,7 @@ process.env.GENERATIVE_AI_PROVIDER =
 import {
   DEFAULT_GEMINI_MODEL,
   RETIRED_GEMINI_MODELS,
+  VERTEX_AI_RETIRED_GEMINI_MODELS,
   resolveGeminiModel,
 } from '../src/config';
 
@@ -43,7 +44,17 @@ describe('resolveGeminiModel', () => {
     ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'],
     ['gemini-3-pro-preview', 'gemini-3.8-flash'],
   ])('replaces retired model %s with %s', (retired, replacement) => {
-    expect(resolveGeminiModel(retired)).toBe(replacement);
+    expect(resolveGeminiModel(retired, 'google-ai')).toBe(replacement);
+    expect(resolveGeminiModel(retired, 'vertex-ai')).toBe(replacement);
+  });
+
+  test('replaces gemini-3.6-flash on Vertex AI only', () => {
+    expect(resolveGeminiModel('gemini-3.6-flash', 'vertex-ai')).toBe(
+      'gemini-3.8-flash'
+    );
+    expect(resolveGeminiModel('gemini-3.6-flash', 'google-ai')).toBe(
+      'gemini-3.6-flash'
+    );
   });
 
   test.each([
@@ -51,9 +62,9 @@ describe('resolveGeminiModel', () => {
     'gemini-3.5-flash-lite',
     'gemini-4-carbon',
     'gemini-4-neon',
-    'gemini-3.6-flash',
   ])('keeps model %s that is not retired', model => {
-    expect(resolveGeminiModel(model)).toBe(model);
+    expect(resolveGeminiModel(model, 'google-ai')).toBe(model);
+    expect(resolveGeminiModel(model, 'vertex-ai')).toBe(model);
   });
 
   test('default matches the MODEL default in extension.yaml', () => {
@@ -72,9 +83,12 @@ describe('resolveGeminiModel', () => {
   });
 
   test('every replacement is a current model, not another retired one', () => {
-    for (const replacement of Object.values(RETIRED_GEMINI_MODELS)) {
-      expect(RETIRED_GEMINI_MODELS[replacement]).toBeUndefined();
-      expect(resolveGeminiModel(replacement)).toBe(replacement);
+    for (const replacement of [
+      ...Object.values(RETIRED_GEMINI_MODELS),
+      ...Object.values(VERTEX_AI_RETIRED_GEMINI_MODELS),
+    ]) {
+      expect(resolveGeminiModel(replacement, 'google-ai')).toBe(replacement);
+      expect(resolveGeminiModel(replacement, 'vertex-ai')).toBe(replacement);
     }
   });
 });

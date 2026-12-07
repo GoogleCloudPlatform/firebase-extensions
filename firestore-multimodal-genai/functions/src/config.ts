@@ -48,18 +48,36 @@ export const RETIRED_GEMINI_MODELS: Record<string, string> = {
 };
 
 /**
- * Returns the model to call for a `MODEL` value: the default when unset, the
- * replacement for a retired model (including pinned versions such as
- * `gemini-1.5-flash-002`), and any other id unchanged.
+ * Models retired on Vertex AI only. `gemini-3.6-flash` (the previous default)
+ * returns 404 on Vertex AI but is still served by Google AI, so it is only
+ * swapped when the provider is Vertex AI.
  */
-export function resolveGeminiModel(model?: string): string {
+export const VERTEX_AI_RETIRED_GEMINI_MODELS: Record<string, string> = {
+  'gemini-3.6-flash': 'gemini-3.8-flash',
+};
+
+/**
+ * Returns the model to call for a `MODEL` value and provider: the default when
+ * unset, the replacement for a retired model (including pinned versions such
+ * as `gemini-1.5-flash-002`), and any other id unchanged.
+ */
+export function resolveGeminiModel(model?: string, provider?: string): string {
   const id = model?.trim();
   if (!id) return DEFAULT_GEMINI_MODEL;
   const unversioned = id.replace(/-\d{3}$/, '');
-  return RETIRED_GEMINI_MODELS[unversioned] ?? id;
+  return (
+    RETIRED_GEMINI_MODELS[unversioned] ??
+    (provider === GenerativeAIProvider.VERTEX_AI
+      ? VERTEX_AI_RETIRED_GEMINI_MODELS[unversioned]
+      : undefined) ??
+    id
+  );
 }
 
-const model = resolveGeminiModel(process.env.MODEL);
+const model = resolveGeminiModel(
+  process.env.MODEL,
+  process.env.GENERATIVE_AI_PROVIDER
+);
 
 export interface Config {
   vertex: {

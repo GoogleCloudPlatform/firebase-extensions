@@ -1,6 +1,6 @@
 ## Version 1.2.2
 
-- fix: default to Gemini 3.8 Flash. The previous default, Gemini 3.6 Flash, is being retired on Vertex AI (by 28 January 2027) and Vertex AI already blocks new access to it, so new installs using it fail. Existing installs keep their stored `MODEL` value; reconfigure to `gemini-3.8-flash` or another current model before the retirement.
+- fix: default to Gemini 3.8 Flash. The previous default, Gemini 3.6 Flash, no longer works on Vertex AI, so existing Vertex AI installs set to `gemini-3.6-flash` now use `gemini-3.8-flash` automatically. Google AI still serves Gemini 3.6 Flash, so Google AI installs keep it; reconfigure to `gemini-3.8-flash` or another current model before it retires.
 - fix: installs still set to a retired Gemini model (Gemini 1.0, 1.5, 2.0 and 2.5 models, `gemini-pro`, `gemini-pro-vision` and `gemini-3-pro-preview`) now use its replacement automatically: `gemini-3.5-flash-lite` for Flash Lite models, `gemini-3.8-flash` for the rest.
 - docs: list current models (Gemini 3.8 Flash, Gemini 4 Carbon, Gemini 4 Neon and Gemini 3.5 Flash Lite), all of which accept image prompts, and drop references to retired models.
 
