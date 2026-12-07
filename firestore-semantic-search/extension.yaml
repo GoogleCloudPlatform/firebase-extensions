@@ -1,5 +1,5 @@
 name: firestore-semantic-search
-version: 0.2.1
+version: 0.3.0
 specVersion: v1beta
 
 icon: icon.png
@@ -256,18 +256,19 @@ params:
   - param: EMBEDDING_METHOD
     label: Embeddings method
     description: >-
-      Do you want to use [Gemini](https://ai.google.dev/docs/embeddings_guide),
-      [Universal Sentence
-      Encoder](https://tfhub.dev/google/universal-sentence-encoder/4), or [PaLM
-      (Deprecated)](https://developers.generativeai.google/guide/palm_api_overview)
-      for embeddings?
+      Do you want to use
+      [gemini-embedding-001](https://ai.google.dev/gemini-api/docs/embeddings)
+      through the Gemini API (needs a Google AI API key), gemini-embedding-001
+      through Vertex AI, or [Universal Sentence
+      Encoder](https://tfhub.dev/google/universal-sentence-encoder/4) for
+      embeddings?
     type: select
     options:
-      - label: Gemini
+      - label: Gemini API (gemini-embedding-001)
         value: gemini
       - label: Universal Sentence Encoder
         value: use
-      - label: PaLM (Deprecated)
+      - label: Vertex AI (gemini-embedding-001)
         value: palm
     required: true
     immutable: true
@@ -282,13 +283,15 @@ params:
     immutable: false
 
   - param: PALM_EMBEDDING_MODEL
-    label: PaLM embeddings model
+    label: Vertex AI embeddings model
     description: >-
-      In case you chose PaLM embeddings, which model do you want to use? Note
-      that this will be ignored if you chose Universal Sentence Encoder.
+      In case you chose Vertex AI embeddings, which model do you want to use?
+      This is ignored for the other embeddings methods. The option value is kept
+      from the retired `textembedding-gecko@001` model so existing installs can
+      update; the extension now calls `gemini-embedding-001`.
     type: select
     options:
-      - label: embedding-gecko
+      - label: gemini-embedding-001
         value: textembedding-gecko@001
     immutable: true
 

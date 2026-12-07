@@ -1,3 +1,12 @@
+## Version 0.3.0
+
+- **BREAKING** fix: replace the retired embedding models with `gemini-embedding-001`. The Gemini API option used `embedding-001` and the Vertex AI (formerly "PaLM") option used `textembedding-gecko@001`; both are retired, so embedding documents and queries failed. Both options now request 768-dimension `gemini-embedding-001` vectors, which fit the existing index, and normalize them to unit length as Google recommends for that size.
+- **BREAKING** Vectors from `gemini-embedding-001` can't be compared with vectors from the old models. Existing installs using the Gemini API or Vertex AI option must delete their index and reinstall with backfill on so every document is embedded again. See "Updating from a version before 0.3.0" in POSTINSTALL. Universal Sentence Encoder installs are not affected.
+- fix: `PALM_EMBEDDING_MODEL` is immutable, so its stored value stays `textembedding-gecko@001`; that value now selects `gemini-embedding-001`. The option and the embeddings method are relabelled.
+- change: the Vertex AI option calls the `global` endpoint instead of `us-central1`. `gemini-embedding-001` isn't served in every Cloud Functions location (for example `us-west2`), so the extension can't use the function's own region.
+- fix: documents are embedded as `RETRIEVAL_DOCUMENT` and queries as `RETRIEVAL_QUERY`. Before, backfilled documents were embedded as queries and newly created documents had no task type.
+- fix: split Gemini API embedding requests into batches of 100. A backfill task sends up to 500 documents, which the API rejected.
+
 ## Version 0.2.1
 
 - chore: update dependencies to fix npm audit advisories

@@ -76,6 +76,18 @@ Depending on your security rules, you may need to add additional filters to the 
 
 If there are any errors during the query process, the extension will log the error message in the Cloud Functions logs. Make sure to monitor these logs and handle any errors appropriately in your application.
 
+## Updating from a version before 0.3.0
+
+Version 0.3.0 replaces the retired `embedding-001` (Gemini API) and `textembedding-gecko@001` (Vertex AI) models with `gemini-embedding-001`. If you use the Gemini API or Vertex AI embeddings method, the vectors already in your index were made by the old model and can't be compared with the new ones, so search results will be wrong until every document is embedded again. Installs using Universal Sentence Encoder are not affected.
+
+The extension only backfills existing documents when it is installed, so to embed them again:
+
+1. In the [Vertex AI Vector Search console](https://console.cloud.google.com/vertex-ai/matching-engine/indexes), undeploy the extension's index from its endpoint, then delete the index and the index endpoint. Until you do, they keep costing money.
+2. Uninstall this extension instance.
+3. Install the extension again with **Do backfill?** set to **Yes**. You can use the same instance ID, collection and settings.
+
+Setting up the new index takes about 2 hours, as on a first install.
+
 ## Uninstalling the Extension
 
 The extension does not delete or undeploy the Matching Engine Index automatically when you uninstall the extension. Vertex AI charges by node hour when hosting a Matching Engine Index, so your project will continue to incur costs until you manually undeploy the index. Instructions for undeploying an index are available [here](https://cloud.google.com/vertex-ai/docs/matching-engine/deploy-index-public#undeploy-index).
