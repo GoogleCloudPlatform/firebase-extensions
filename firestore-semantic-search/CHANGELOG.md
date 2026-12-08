@@ -1,6 +1,7 @@
 ## Version 0.2.2
 
 - fix: stop logging the Google AI API key and Vertex AI access tokens. If you use Gemini embeddings, we recommend rotating your Google AI API key.
+- chore: update dependencies to fix npm audit advisories
 
 ## Version 0.2.1
 
