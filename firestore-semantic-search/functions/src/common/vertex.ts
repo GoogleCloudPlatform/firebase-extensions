@@ -22,6 +22,7 @@ import {v1beta1 as aiplatform} from '@google-cloud/aiplatform';
 import config from '../config';
 import {Query} from '../types/query';
 import {getAccessToken} from './utils';
+import {withRedactedErrors} from './redact';
 import {IndexStatus} from '../types/index_status';
 import {AlgorithmConfig} from '../types/algorithm_config';
 
@@ -215,17 +216,19 @@ export async function upsertDatapoint(
     feature_vector: number[];
   }[]
 ) {
-  await axios.post(
-    `https://${apiEndpoint}/v1beta1/${indexResourceName}:upsertDatapoints`,
-    {
-      datapoints: datapoints,
-    },
-    {
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${await getAccessToken()}`,
+  await withRedactedErrors(
+    axios.post(
+      `https://${apiEndpoint}/v1beta1/${indexResourceName}:upsertDatapoints`,
+      {
+        datapoints: datapoints,
       },
-    }
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await getAccessToken()}`,
+        },
+      }
+    )
   );
 }
 
@@ -233,17 +236,19 @@ export async function removeDatapoint(
   indexResourceName: string,
   datapoints: string[]
 ) {
-  await axios.post(
-    `https://${apiEndpoint}/v1beta1/${indexResourceName}:removeDatapoints`,
-    {
-      datapoint_ids: datapoints,
-    },
-    {
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${await getAccessToken()}`,
+  await withRedactedErrors(
+    axios.post(
+      `https://${apiEndpoint}/v1beta1/${indexResourceName}:removeDatapoints`,
+      {
+        datapoint_ids: datapoints,
       },
-    }
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${await getAccessToken()}`,
+        },
+      }
+    )
   );
 }
 
@@ -256,18 +261,23 @@ export async function queryIndex(
   try {
     const accessToken = await getAccessToken();
 
-    const response = await axios.post(
-      `https://${endpoint}/v1beta1/projects/${config.projectId}/locations/${config.location}/indexEndpoints/${indexEndpoint}:findNeighbors`,
-      {
-        queries: queries.map(query => query.toVertexQuery(searchResults)),
-        deployed_index_id: `ext_${config.instanceId.replace(/-/g, '_')}_index`,
-      },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
+    const response = await withRedactedErrors(
+      axios.post(
+        `https://${endpoint}/v1beta1/projects/${config.projectId}/locations/${config.location}/indexEndpoints/${indexEndpoint}:findNeighbors`,
+        {
+          queries: queries.map(query => query.toVertexQuery(searchResults)),
+          deployed_index_id: `ext_${config.instanceId.replace(
+            /-/g,
+            '_'
+          )}_index`,
         },
-      }
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      )
     );
 
     return response.data;
