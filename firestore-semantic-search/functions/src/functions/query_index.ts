@@ -75,7 +75,7 @@ export async function queryIndexHandler(
     neighboursCount = parsedNeighbours;
   }
 
-  const queryEmbeddings = await getEmbeddings(query);
+  const queryEmbeddings = await getEmbeddings(query, 'RETRIEVAL_QUERY');
 
   const metadataDoc = admin.firestore().doc(config.metadataDoc);
   const metadata = await metadataDoc.get();

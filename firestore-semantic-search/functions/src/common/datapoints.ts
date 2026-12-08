@@ -40,7 +40,7 @@ export async function getDatapoint(
 
   const stringToEmbed = mapped.join(', ');
 
-  const embeddings = await getEmbeddings(stringToEmbed);
+  const embeddings = await getEmbeddings(stringToEmbed, 'RETRIEVAL_DOCUMENT');
   return {
     id: reference.id,
     embedding: embeddings[0],
@@ -64,7 +64,7 @@ export async function getDatapointsList(
 
   if (mappedData.length === 0) return [];
 
-  const embeddings = await getEmbeddings(mappedData);
+  const embeddings = await getEmbeddings(mappedData, 'RETRIEVAL_DOCUMENT');
 
   return embeddings.map((embedding, index) => ({
     id: dataList[index].id,
