@@ -48,5 +48,8 @@
   "files": [
     "lib"
   ],
-  "private": true
+  "private": true,
+  "overrides": {
+    "tar": "^7.5.24"
+  }
 }
