@@ -21,15 +21,14 @@ import {EmbeddingTaskType} from '../types/embedding_task_type';
 
 let client: v1.PredictionServiceClient;
 
-// gemini-embedding-001 isn't served in every Cloud Functions location (for
-// example us-west2), so call the global endpoint rather than the function's.
-const endpoint = `projects/${config.projectId}/locations/global/publishers/google/models/${config.palmModel}`;
+const endpoint = `projects/${config.projectId}/locations/${config.location}/publishers/google/models/${config.palmModel}`;
 
 const initializePaLMClient = async () => {
   const t0 = performance.now();
 
+  // here location is hard-coded, following https://cloud.google.com/vertex-ai/docs/generative-ai/embeddings/get-text-embeddings#generative-ai-get-text-embedding-nodejs
   const clientOptions = {
-    apiEndpoint: 'aiplatform.googleapis.com',
+    apiEndpoint: 'us-central1-aiplatform.googleapis.com',
   };
 
   client = new v1.PredictionServiceClient(clientOptions);
