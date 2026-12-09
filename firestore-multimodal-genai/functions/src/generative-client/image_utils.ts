@@ -16,8 +16,12 @@
 
 import * as admin from 'firebase-admin';
 import {logger} from 'firebase-functions/v1';
-import * as sharp from 'sharp';
 import config, {resolveAllowedStorageBuckets} from '../config';
+
+// sharp 0.35 types its CommonJS export as an ES default export, which this
+// CommonJS build can't import without esModuleInterop, so require it directly.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp: typeof import('sharp').default = require('sharp');
 
 export const isFromStorage = (image: string): boolean => {
   return image.startsWith('gs://');
