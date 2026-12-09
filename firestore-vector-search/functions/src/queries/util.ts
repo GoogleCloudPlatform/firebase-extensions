@@ -16,7 +16,7 @@
 
 import {z} from 'zod';
 
-export const prefilterSchema = z.record(z.any());
+export const prefilterSchema = z.record(z.string(), z.any());
 
 export type Prefilter = z.infer<typeof prefilterSchema>;
 
