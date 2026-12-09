@@ -1,7 +1,7 @@
 ## Version 0.1.13
 
 fix: stop logging Vertex AI access tokens when a request to Vertex AI fails.
-chore: update dependencies to fix npm audit advisories
+chore: update dependencies to fix npm audit advisories, including a critical advisory in `tar`.
 
 ## Version 0.1.12
 
