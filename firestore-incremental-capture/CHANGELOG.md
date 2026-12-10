@@ -1,3 +1,7 @@
+## Version 0.1.2
+
+fix: enqueue only the validated `timestamp` field in `onHttpRunRestoration` (avoiding oversized or malformed Cloud Tasks payloads), remove unused env fallbacks, and repeat `RESTORE_SA` in `POSTINSTALL.md` step 3.
+
 ## Version 0.1.1
 
 chore: update dependencies to fix npm audit advisories
