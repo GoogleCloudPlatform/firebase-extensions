@@ -1,8 +1,8 @@
 ## Version 1.2.2
 
 - fix: default to Gemini 3.8 Flash. The previous default, Gemini 3.6 Flash, no longer works on Vertex AI, so existing Vertex AI installs set to `gemini-3.6-flash` now use `gemini-3.8-flash` automatically. Google AI still serves Gemini 3.6 Flash, so Google AI installs keep it; reconfigure to `gemini-3.8-flash` or another current model before it retires.
-- fix: installs still set to a retired Gemini model (Gemini 1.0, 1.5, 2.0 and 2.5 models, `gemini-pro`, `gemini-pro-vision` and `gemini-3-pro-preview`) now use its replacement automatically, and log a warning: `gemini-3.5-flash-lite` for Flash Lite models, `gemini-3.8-flash` for the rest.
-- fix: when a model is replaced on Vertex AI and the Vertex AI location is a single region, use `us` for `us-*` regions, `eu` for `europe-*` regions and `global` otherwise. The replacement models are only served from the `global`, `us` and `eu` endpoints.
+- fix: installs still set to a retired Gemini model (Gemini 1.0, 1.5 and 2.0 models, `gemini-pro`, `gemini-pro-vision` and `gemini-3-pro-preview`, including pinned, `-latest`, `-preview` and `-exp` ids such as `gemini-1.5-flash-002` or `gemini-2.0-flash-exp`) now use its replacement automatically, and log a warning: `gemini-3.5-flash-lite` for Flash Lite models, `gemini-3.8-flash` for the rest. Gemini 2.5 models are only replaced on Google AI, which no longer serves them to new users; Vertex AI installs keep them.
+- fix: when a model is replaced on Vertex AI and the Vertex AI location is a single region, use `us` for `us-*` regions, `eu` for `europe-*` regions and `global` otherwise. The replacement models are only served from the `global`, `us` and `eu` endpoints. This can change where prompts and images are processed: if you picked a region for data residency, reconfigure the extension to choose a model and location that suit you.
 - docs: list current models (Gemini 3.8 Flash, Gemini 4 Carbon, Gemini 4 Neon and Gemini 3.5 Flash Lite), all of which accept image prompts, and drop references to retired models.
 
 ## Version 1.2.1

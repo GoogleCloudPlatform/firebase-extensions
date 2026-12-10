@@ -122,7 +122,7 @@ params:
       current models include 'gemini-4-carbon' (most capable), 'gemini-4-neon'
       (faster than Carbon) and 'gemini-3.5-flash-lite' (cheapest). All of them
       accept text and image prompts. A retired model id, such as
-      'gemini-2.5-flash', is swapped for its replacement automatically.
+      'gemini-2.0-flash', is swapped for its replacement automatically.
       Note: On Vertex AI, current Gemini models are only served from the
       'global', 'us' and 'eu' endpoints, so Vertex AI API Location must be set to
       one of those - a single region such as 'us-central1' will fail.

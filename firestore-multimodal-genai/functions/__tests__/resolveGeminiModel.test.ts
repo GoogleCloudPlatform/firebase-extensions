@@ -22,6 +22,7 @@ process.env.GENERATIVE_AI_PROVIDER =
 
 import {
   DEFAULT_GEMINI_MODEL,
+  GOOGLE_AI_RETIRED_GEMINI_MODELS,
   RETIRED_GEMINI_MODELS,
   VERTEX_AI_RETIRED_GEMINI_MODELS,
   replacementModelLocation,
@@ -40,13 +41,27 @@ describe('resolveGeminiModel', () => {
     ['gemini-1.5-flash-002', 'gemini-3.8-flash'],
     ['gemini-2.0-flash', 'gemini-3.8-flash'],
     ['gemini-2.0-flash-lite-001', 'gemini-3.5-flash-lite'],
-    ['gemini-2.5-pro', 'gemini-3.8-flash'],
-    ['gemini-2.5-flash', 'gemini-3.8-flash'],
-    ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'],
     ['gemini-3-pro-preview', 'gemini-3.8-flash'],
+    ['gemini-1.5-pro-latest', 'gemini-3.8-flash'],
+    ['gemini-1.5-flash-latest', 'gemini-3.8-flash'],
+    ['gemini-1.5-flash-8b-latest', 'gemini-3.5-flash-lite'],
+    ['gemini-1.5-flash-8b-exp-0827', 'gemini-3.5-flash-lite'],
+    ['gemini-2.0-flash-exp', 'gemini-3.8-flash'],
+    ['gemini-2.0-flash-lite-preview-02-05', 'gemini-3.5-flash-lite'],
   ])('replaces retired model %s with %s', (retired, replacement) => {
     expect(resolveGeminiModel(retired, 'google-ai')).toBe(replacement);
     expect(resolveGeminiModel(retired, 'vertex-ai')).toBe(replacement);
+  });
+
+  test.each([
+    ['gemini-2.5-pro', 'gemini-3.8-flash'],
+    ['gemini-2.5-flash', 'gemini-3.8-flash'],
+    ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'],
+    ['gemini-2.5-flash-preview-05-20', 'gemini-3.8-flash'],
+    ['gemini-2.5-flash-lite-preview-06-17', 'gemini-3.5-flash-lite'],
+  ])('replaces %s with %s on Google AI only', (retired, replacement) => {
+    expect(resolveGeminiModel(retired, 'google-ai')).toBe(replacement);
+    expect(resolveGeminiModel(retired, 'vertex-ai')).toBe(retired);
   });
 
   test('replaces gemini-3.6-flash on Vertex AI only', () => {
@@ -63,6 +78,7 @@ describe('resolveGeminiModel', () => {
     'gemini-3.5-flash-lite',
     'gemini-4-carbon',
     'gemini-4-neon',
+    'gemini-flash-latest',
   ])('keeps model %s that is not retired', model => {
     expect(resolveGeminiModel(model, 'google-ai')).toBe(model);
     expect(resolveGeminiModel(model, 'vertex-ai')).toBe(model);
@@ -86,6 +102,7 @@ describe('resolveGeminiModel', () => {
   test('every replacement is a current model, not another retired one', () => {
     for (const replacement of [
       ...Object.values(RETIRED_GEMINI_MODELS),
+      ...Object.values(GOOGLE_AI_RETIRED_GEMINI_MODELS),
       ...Object.values(VERTEX_AI_RETIRED_GEMINI_MODELS),
     ]) {
       expect(resolveGeminiModel(replacement, 'google-ai')).toBe(replacement);
@@ -133,7 +150,7 @@ describe('config Vertex AI location', () => {
   test('moves a replaced Vertex AI model off a single region', () => {
     const config = loadConfig({
       GENERATIVE_AI_PROVIDER: 'vertex-ai',
-      MODEL: 'gemini-2.5-flash',
+      MODEL: 'gemini-2.0-flash',
       VERTEX_AI_PROVIDER_LOCATION: 'us-central1',
     });
     expect(config.model).toBe('gemini-3.8-flash');
@@ -149,6 +166,16 @@ describe('config Vertex AI location', () => {
     });
     expect(config.model).toBe('gemini-3.8-flash');
     expect(config.vertexAiLocation).toBe('eu');
+  });
+
+  test('keeps a Gemini 2.5 model and its location on Vertex AI', () => {
+    const config = loadConfig({
+      GENERATIVE_AI_PROVIDER: 'vertex-ai',
+      MODEL: 'gemini-2.5-flash',
+      VERTEX_AI_PROVIDER_LOCATION: 'us-central1',
+    });
+    expect(config.model).toBe('gemini-2.5-flash');
+    expect(config.vertexAiLocation).toBe('us-central1');
   });
 
   test('keeps the location of a model that is not replaced', () => {

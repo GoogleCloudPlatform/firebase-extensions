@@ -42,10 +42,18 @@ export const RETIRED_GEMINI_MODELS: Record<string, string> = {
   'gemini-1.5-flash-8b': 'gemini-3.5-flash-lite',
   'gemini-2.0-flash': 'gemini-3.8-flash',
   'gemini-2.0-flash-lite': 'gemini-3.5-flash-lite',
+  'gemini-3-pro-preview': 'gemini-3.8-flash',
+};
+
+/**
+ * Models retired on Google AI only. Google AI no longer serves the Gemini 2.5
+ * models to new users, but Vertex AI still does, so they are only swapped when
+ * the provider is Google AI.
+ */
+export const GOOGLE_AI_RETIRED_GEMINI_MODELS: Record<string, string> = {
   'gemini-2.5-pro': 'gemini-3.8-flash',
   'gemini-2.5-flash': 'gemini-3.8-flash',
   'gemini-2.5-flash-lite': 'gemini-3.5-flash-lite',
-  'gemini-3-pro-preview': 'gemini-3.8-flash',
 };
 
 /**
@@ -58,21 +66,45 @@ export const VERTEX_AI_RETIRED_GEMINI_MODELS: Record<string, string> = {
 };
 
 /**
+ * A model id and the ids it belongs to, from most to least specific: each
+ * step drops one trailing version, date, `-latest`, `-preview` or `-exp` part.
+ * For example `gemini-2.5-flash-preview-05-20` gives
+ * `gemini-2.5-flash-preview-05`, `gemini-2.5-flash-preview` and
+ * `gemini-2.5-flash`.
+ */
+function modelFamilies(id: string): string[] {
+  const families = [id];
+  let family = id;
+  while (/-(\d+|latest|preview|exp)$/.test(family)) {
+    family = family.replace(/-(\d+|latest|preview|exp)$/, '');
+    families.push(family);
+  }
+  return families;
+}
+
+/**
  * Returns the model to call for a `MODEL` value and provider: the default when
- * unset, the replacement for a retired model (including pinned versions such
- * as `gemini-1.5-flash-002`), and any other id unchanged.
+ * unset, the replacement for a retired model (including pinned versions and
+ * aliases such as `gemini-1.5-flash-002`, `gemini-1.5-pro-latest`,
+ * `gemini-2.5-flash-preview-05-20` and `gemini-2.0-flash-exp`), and any other
+ * id unchanged.
  */
 export function resolveGeminiModel(model?: string, provider?: string): string {
   const id = model?.trim();
   if (!id) return DEFAULT_GEMINI_MODEL;
-  const unversioned = id.replace(/-\d{3}$/, '');
-  return (
-    RETIRED_GEMINI_MODELS[unversioned] ??
-    (provider === GenerativeAIProvider.VERTEX_AI
-      ? VERTEX_AI_RETIRED_GEMINI_MODELS[unversioned]
-      : undefined) ??
-    id
-  );
+  const retired = {
+    ...RETIRED_GEMINI_MODELS,
+    ...(provider === GenerativeAIProvider.GOOGLE_AI
+      ? GOOGLE_AI_RETIRED_GEMINI_MODELS
+      : {}),
+    ...(provider === GenerativeAIProvider.VERTEX_AI
+      ? VERTEX_AI_RETIRED_GEMINI_MODELS
+      : {}),
+  };
+  for (const family of modelFamilies(id)) {
+    if (retired[family]) return retired[family];
+  }
+  return id;
 }
 
 /**
