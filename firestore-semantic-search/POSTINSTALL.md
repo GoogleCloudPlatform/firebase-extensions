@@ -84,7 +84,8 @@ The extension only backfills existing documents when it is installed, so to embe
 
 1. In the [Vertex AI Vector Search console](https://console.cloud.google.com/vertex-ai/matching-engine/indexes), undeploy the extension's index from its endpoint, then delete the index and the index endpoint. Until you do, they keep costing money.
 2. Uninstall this extension instance.
-3. Install the extension again with **Do backfill?** set to **Yes**. You can use the same instance ID, collection and settings.
+3. In the [Firestore console](https://console.firebase.google.com/project/_/firestore/data), delete the `metadata` document in the `_ext-${param:EXT_INSTANCE_ID}` collection. It still points at the deleted index, so if you skip this, documents written while the new index is being set up are sent to the old one and never reach the new index.
+4. Install the extension again with **Do backfill?** set to **Yes**. You can use the same instance ID, collection and settings.
 
 Setting up the new index takes about 2 hours, as on a first install.
 
