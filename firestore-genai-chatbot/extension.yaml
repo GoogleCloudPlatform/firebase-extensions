@@ -207,7 +207,9 @@ params:
       'gemini-3.8-flash' and the Gemini 4 models, and any models in preview are
       only served from the 'global', 'us' and 'eu' endpoints - a single region
       such as 'us-central1' returns an error for those models. Only pick a single region if the model
-      you selected is served there. See [available
+      you selected is served there. If a retired model is replaced, a single
+      region moves to 'us' (us-* regions), 'eu' (europe-* regions, including
+      London and Zurich, which are outside the EU) or 'global' (all others). See [available
       locations](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations).
     type: select
     options:

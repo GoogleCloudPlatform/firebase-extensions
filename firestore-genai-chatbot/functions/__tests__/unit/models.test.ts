@@ -40,6 +40,13 @@ describe('resolveGeminiModel', () => {
     ['gemini-2.5-pro', 'gemini-3.8-flash'],
     ['gemini-2.5-flash', 'gemini-3.8-flash'],
     ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'],
+    ['gemini-2.5-pro-preview-06-05', 'gemini-3.8-flash'],
+    ['gemini-2.5-flash-preview-05-20', 'gemini-3.8-flash'],
+    ['gemini-2.5-flash-preview-09-2025', 'gemini-3.8-flash'],
+    ['gemini-2.5-flash-lite-preview-06-17', 'gemini-3.5-flash-lite'],
+    ['models/gemini-1.5-flash', 'gemini-3.8-flash'],
+    ['googleai/gemini-2.0-flash-lite', 'gemini-3.5-flash-lite'],
+    ['vertexai/gemini-2.5-pro', 'gemini-3.8-flash'],
     ['gemini-3-pro-preview', 'gemini-3.8-flash'],
   ])('replaces %s with %s on both providers', (retired, replacement) => {
     expect(resolveGeminiModel(retired, 'google-ai')).toBe(replacement);
@@ -62,6 +69,10 @@ describe('resolveGeminiModel', () => {
     'gemini-3.1-pro-preview',
     'gemini-4-carbon',
     'gemini-4-neon',
+    'models/gemini-4-carbon',
+    'gemini-2.5-flash-image',
+    'gemini-2.5-flash-preview-tts',
+    'gemini-2.5-flash-native-audio-preview-09-2025',
   ])('keeps %s', model => {
     expect(resolveGeminiModel(model, 'google-ai')).toBe(model);
     expect(resolveGeminiModel(model, 'vertex-ai')).toBe(model);
@@ -79,7 +90,7 @@ describe('resolveGeminiModel', () => {
       'utf8'
     );
     const modelDefault = extensionYaml.match(
-      /- param: MODEL\n[\s\S]*?\n {4}default: (\S+)\n/
+      /- param: MODEL\r?\n[\s\S]*?\n {4}default: (\S+)\r?\n/
     )?.[1];
     expect(modelDefault).toBe(DEFAULT_GEMINI_MODEL);
   });
@@ -94,6 +105,8 @@ describe('replacementModelLocation', () => {
     ['us-central1', 'us'],
     ['us-east4', 'us'],
     ['europe-west1', 'eu'],
+    ['europe-west2', 'eu'],
+    ['europe-west6', 'eu'],
     ['asia-northeast1', 'global'],
     ['northamerica-northeast1', 'global'],
   ])('maps %s to %s', (location, expected) => {

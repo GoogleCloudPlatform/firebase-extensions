@@ -18,7 +18,8 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 export const LITE_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 /**
- * Retired Gemini models, matched after a `-00N` version suffix is removed.
+ * Retired Gemini models, matched after a `-00N` version suffix and any
+ * `models/`, `googleai/` or `vertexai/` prefix (which Genkit strips) are removed.
  * Updating the extension keeps the stored MODEL value, so older installs may
  * still have one of these set.
  */
@@ -27,7 +28,7 @@ const RETIRED_GEMINI_MODELS: RegExp[] = [
   /^gemini-1\.0-pro/,
   /^gemini-1\.5-(pro|flash)/,
   /^gemini-2\.0-flash/,
-  /^gemini-2\.5-(pro|flash|flash-lite)$/,
+  /^gemini-2\.5-(pro|flash|flash-lite)(-preview-\d{2}-\d{2,4})?$/,
   /^gemini-3-pro-preview$/,
 ];
 
@@ -39,7 +40,9 @@ const RETIRED_VERTEX_AI_MODELS: RegExp[] = [/^gemini-3\.6-flash$/];
 
 /** The model to call: the replacement for a retired id, else the id itself. */
 export function resolveGeminiModel(model: string, provider: string): string {
-  const id = model.replace(/-\d{3}$/, '');
+  const id = model
+    .replace(/^((models?|googleai|vertexai)\/)+/, '')
+    .replace(/-\d{3}$/, '');
   const retired = [
     ...RETIRED_GEMINI_MODELS,
     ...(provider === 'vertex-ai' ? RETIRED_VERTEX_AI_MODELS : []),
@@ -51,7 +54,9 @@ export function resolveGeminiModel(model: string, provider: string): string {
 /**
  * The Vertex AI location to use for a replacement model. Replacement models
  * are only served from the `global`, `us` and `eu` endpoints, so a single
- * region moves to the multi-region that contains it, or to `global`.
+ * region moves to the multi-region that contains it, or to `global`. The `eu`
+ * endpoint covers EU member states only, so UK and Swiss regions
+ * (`europe-west2`, `europe-west6`) move outside the region they chose.
  */
 export function replacementModelLocation(location?: string): string {
   if (!location || ['global', 'us', 'eu'].includes(location)) {
