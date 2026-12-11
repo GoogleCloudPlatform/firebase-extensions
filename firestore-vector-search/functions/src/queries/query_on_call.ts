@@ -41,7 +41,7 @@ export async function handleQueryCall(data: unknown, context: any) {
       throw new functions.https.HttpsError(
         'invalid-argument',
         errorMessage,
-        zodError.errors
+        zodError.issues
       );
     }
     throw new functions.https.HttpsError('invalid-argument', errorMessage);
