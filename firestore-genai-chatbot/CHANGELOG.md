@@ -1,3 +1,7 @@
+## Version 0.1.2
+
+- chore: update dependencies to fix npm audit advisories
+
 ## Version 0.1.1
 
 - docs: fix `sourceUrl` and `releaseNotesUrl` links in `extension.yaml`
