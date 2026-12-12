@@ -44,6 +44,12 @@ describe('resolveGeminiModel', () => {
     ['gemini-2.5-flash-preview-05-20', 'gemini-3.8-flash'],
     ['gemini-2.5-flash-preview-09-2025', 'gemini-3.8-flash'],
     ['gemini-2.5-flash-lite-preview-06-17', 'gemini-3.5-flash-lite'],
+    ['gemini-2.5-pro-exp-03-25', 'gemini-3.8-flash'],
+    ['gemini-2.0-pro-exp-02-05', 'gemini-3.8-flash'],
+    ['gemini-2.0-flash-thinking-exp-01-21', 'gemini-3.8-flash'],
+    ['gemini-1.5-pro-preview-0409', 'gemini-3.8-flash'],
+    ['gemini-1.5-flash-8b-exp-0924', 'gemini-3.5-flash-lite'],
+    ['gemini-exp-1206', 'gemini-3.8-flash'],
     ['models/gemini-1.5-flash', 'gemini-3.8-flash'],
     ['googleai/gemini-2.0-flash-lite', 'gemini-3.5-flash-lite'],
     ['vertexai/gemini-2.5-pro', 'gemini-3.8-flash'],
@@ -73,6 +79,8 @@ describe('resolveGeminiModel', () => {
     'gemini-2.5-flash-image',
     'gemini-2.5-flash-preview-tts',
     'gemini-2.5-flash-native-audio-preview-09-2025',
+    'gemini-pro-latest',
+    'gemini-flash-latest',
   ])('keeps %s', model => {
     expect(resolveGeminiModel(model, 'google-ai')).toBe(model);
     expect(resolveGeminiModel(model, 'vertex-ai')).toBe(model);

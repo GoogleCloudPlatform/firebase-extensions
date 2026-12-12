@@ -27,8 +27,9 @@ const RETIRED_GEMINI_MODELS: RegExp[] = [
   /^gemini-pro(-vision)?$/,
   /^gemini-1\.0-pro/,
   /^gemini-1\.5-(pro|flash)/,
-  /^gemini-2\.0-flash/,
-  /^gemini-2\.5-(pro|flash|flash-lite)(-preview-\d{2}-\d{2,4})?$/,
+  /^gemini-2\.0-(flash|pro)/,
+  /^gemini-2\.5-(pro|flash|flash-lite)(-(preview|exp)-\d{2}-\d{2,4})?$/,
+  /^gemini-exp-\d{4}$/,
   /^gemini-3-pro-preview$/,
 ];
 
