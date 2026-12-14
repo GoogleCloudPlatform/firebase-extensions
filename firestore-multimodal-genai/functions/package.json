@@ -25,8 +25,8 @@
     "google-auth-library": "^9.0.0",
     "mustache": "^4.2.0",
     "sharp": "^0.35.6",
-    "typescript": "^5.9.3",
-    "zod": "^4.6.6"
+    "typescript": "^4.9.0",
+    "zod": "^3.23.3"
   },
   "devDependencies": {
     "@types/node-fetch": "^2.6.11",
@@ -54,7 +54,6 @@
     "@opentelemetry/instrumentation-pg": "^0.73.0",
     "@opentelemetry/instrumentation-tedious": "^0.40.0",
     "@opentelemetry/propagator-jaeger": "^2.9.0",
-    "zod": "$zod",
     "@opentelemetry/core": "^2.8.0",
     "@opentelemetry/sdk-trace-base": "^2.12.1",
     "@opentelemetry/sdk-metrics": "^2.12.1",

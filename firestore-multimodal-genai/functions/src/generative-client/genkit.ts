@@ -130,10 +130,9 @@ export class GenkitGenerativeClient extends GenerativeClient<
     return {
       ...this.generateOptions,
       ...rest,
-      // With zod 4, Genkit types `config` as `unknown` instead of `any`.
       config: {
-        ...(this.generateOptions.config as Record<string, unknown> | undefined),
-        ...((rest.config as Record<string, unknown> | undefined) ?? {}),
+        ...this.generateOptions.config,
+        ...(rest.config ?? {}),
         ...(safetySettings ? {safetySettings} : {}),
       },
     };
