@@ -1,3 +1,7 @@
+## Version 0.1.13
+
+fix: stop logging Vertex AI access tokens when a request to Vertex AI fails.
+
 ## Version 0.1.12
 
 docs: fix `sourceUrl` and `releaseNotesUrl` links in `extension.yaml`
