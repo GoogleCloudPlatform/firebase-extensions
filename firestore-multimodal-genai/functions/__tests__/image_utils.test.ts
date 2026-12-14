@@ -69,6 +69,22 @@ describe('compressImageBuffer', () => {
     expect(compressed.length).toBeLessThan(imageBuffer.length);
     expect(compressed.length).toBeLessThan(900000);
   });
+
+  test('should compress an image with more than 5 channels', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const sharp: typeof import('sharp').default = require('sharp');
+    const raw = {width: 16, height: 16, channels: 3} as const;
+    const sixChannelTiff = await sharp(Buffer.alloc(16 * 16 * 3, 128), {raw})
+      .joinChannel(Buffer.alloc(16 * 16 * 3, 64), {raw})
+      .tiff({compression: 'none'})
+      .toBuffer();
+
+    const compressed = await compressImageBuffer(sixChannelTiff, 'png');
+    const {channels, format} = await sharp(compressed).metadata();
+
+    expect(format).toBe('png');
+    expect(channels).toBeLessThanOrEqual(4);
+  });
 });
 
 describe('extractBucketName', () => {

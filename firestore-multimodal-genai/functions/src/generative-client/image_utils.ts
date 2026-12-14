@@ -23,6 +23,10 @@ import config, {resolveAllowedStorageBuckets} from '../config';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp: typeof import('sharp').default = require('sharp');
 
+// sharp 0.35 refuses images with more than 5 channels by default; sharp 0.33
+// had no limit, so turn it off to keep compressing the same images as before.
+const sharpInputOptions = {limitInputChannels: false};
+
 export const isFromStorage = (image: string): boolean => {
   return image.startsWith('gs://');
 };
@@ -137,17 +141,17 @@ export const compressImageBuffer = async (
   logger.info(`Compressing image with extension ${imageExtension}`);
   switch (imageExtension) {
     case 'png':
-      return await sharp(buffer)
+      return await sharp(buffer, sharpInputOptions)
         .png({quality: 50, compressionLevel: 6})
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
     case 'jpg':
-      return await sharp(buffer)
+      return await sharp(buffer, sharpInputOptions)
         .jpeg({quality: 50})
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
     case 'jpeg':
-      return await sharp(buffer)
+      return await sharp(buffer, sharpInputOptions)
         .jpeg({quality: 50})
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
