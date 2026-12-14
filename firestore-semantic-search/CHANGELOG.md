@@ -6,6 +6,10 @@
 - fix: documents are embedded as `RETRIEVAL_DOCUMENT` and queries as `RETRIEVAL_QUERY`. Before, backfilled documents were embedded as queries and newly created documents had no task type.
 - fix: split Gemini API embedding requests into batches of 100. A backfill task sends up to 500 documents, which the API rejected.
 
+## Version 0.2.2
+
+- fix: stop logging the Google AI API key and Vertex AI access tokens. If you use Gemini embeddings, we recommend rotating your Google AI API key.
+
 ## Version 0.2.1
 
 - chore: update dependencies to fix npm audit advisories

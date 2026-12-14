@@ -20,6 +20,7 @@ import * as admin from 'firebase-admin';
 import config from '../config';
 
 import {updateIndex} from '../common/vertex';
+import {obfuscateConfig} from '../common/redact';
 import {IndexStatus} from '../types/index_status';
 
 export async function updateIndexConfigHandler() {
@@ -41,7 +42,7 @@ export async function updateIndexConfigHandler() {
     });
 
     functions.logger.info(`Updating index ${index}...`);
-    functions.logger.info(config);
+    functions.logger.info(obfuscateConfig(config));
 
     await updateIndex(index);
     functions.logger.info(`Index ${index} updated.`);
