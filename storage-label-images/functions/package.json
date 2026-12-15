@@ -33,9 +33,7 @@
   },
   "overrides": {
     "fast-xml-parser": "^5.3.4",
-    "uuid": "^11.1.1",
-    "glob": "^14.0.6",
-    "ts-deepmerge": "^8.0.0"
+    "uuid": "^11.1.1"
   },
   "private": true
 }
