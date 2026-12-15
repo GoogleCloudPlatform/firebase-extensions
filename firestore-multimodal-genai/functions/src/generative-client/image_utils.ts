@@ -23,9 +23,9 @@ import config, {resolveAllowedStorageBuckets} from '../config';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp: typeof import('sharp').default = require('sharp');
 
-// sharp 0.35 refuses images with more than 5 channels by default; sharp 0.33
-// had no limit, so turn it off to keep compressing the same images as before.
-const sharpInputOptions = {limitInputChannels: false};
+// sharp 0.35 refuses images with more than 5 channels by default. Allow more,
+// but keep a bound because the input is user-controlled.
+const sharpInputOptions = {limitInputChannels: 16};
 
 export const isFromStorage = (image: string): boolean => {
   return image.startsWith('gs://');

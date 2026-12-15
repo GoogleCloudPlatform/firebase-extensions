@@ -85,6 +85,26 @@ describe('compressImageBuffer', () => {
     expect(format).toBe('png');
     expect(channels).toBeLessThanOrEqual(4);
   });
+
+  test('should reject an image with more than 16 channels', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const sharp: typeof import('sharp').default = require('sharp');
+    const rgb = {width: 16, height: 16, channels: 3} as const;
+    const grey = {width: 16, height: 16, channels: 1} as const;
+    const extraChannels = Array.from({length: 14}, () =>
+      Buffer.alloc(16 * 16, 64)
+    );
+    const seventeenChannelTiff = await sharp(Buffer.alloc(16 * 16 * 3, 128), {
+      raw: rgb,
+    })
+      .joinChannel(extraChannels, {raw: grey})
+      .tiff({compression: 'none'})
+      .toBuffer();
+
+    await expect(
+      compressImageBuffer(seventeenChannelTiff, 'png')
+    ).rejects.toThrow(/exceeds channel limit/);
+  });
 });
 
 describe('extractBucketName', () => {
