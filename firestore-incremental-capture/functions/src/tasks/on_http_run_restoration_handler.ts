@@ -18,25 +18,20 @@ import {OAuth2Client} from 'google-auth-library';
 import {getFunctions} from 'firebase-admin/functions';
 import {Request, Response, logger} from 'firebase-functions/v1';
 
-import config, {parseAuthorizedPrincipals} from '../config';
+import config from '../config';
 
 const authClient = new OAuth2Client();
 
-function getAuthorizedPrincipals(): string[] {
-  if (process.env.AUTHORIZED_RESTORE_PRINCIPALS !== undefined) {
-    return parseAuthorizedPrincipals(process.env.AUTHORIZED_RESTORE_PRINCIPALS);
-  }
-  return config.authorizedRestorePrincipals || [];
+function parseAuthorizedPrincipals(raw?: string): string[] {
+  return (raw || '')
+    .split(',')
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 function getExpectedAudience(): string {
-  if (process.env.RESTORATION_AUDIENCE) {
-    return process.env.RESTORATION_AUDIENCE;
-  }
   const functionName =
-    process.env.K_SERVICE ||
-    process.env.FUNCTION_NAME ||
-    `ext-${config.instanceId}-onHttpRunRestoration`;
+    process.env.K_SERVICE || `ext-${config.instanceId}-onHttpRunRestoration`;
   return `https://${config.location}-${config.projectId}.cloudfunctions.net/${functionName}`;
 }
 
@@ -78,13 +73,10 @@ export const onHttpRunRestorationHandler = async (
     return;
   }
 
-  const authorizedPrincipals = getAuthorizedPrincipals();
-  if (
-    !emailVerified ||
-    !email ||
-    authorizedPrincipals.length === 0 ||
-    !authorizedPrincipals.includes(email)
-  ) {
+  const authorizedPrincipals = parseAuthorizedPrincipals(
+    process.env.AUTHORIZED_RESTORE_PRINCIPALS
+  );
+  if (!emailVerified || !email || !authorizedPrincipals.includes(email)) {
     logger.warn('Unauthorized restoration attempt', {email});
     response
       .status(403)
@@ -118,12 +110,9 @@ export const onHttpRunRestorationHandler = async (
 
   const queue = getFunctions().taskQueue(taskName, config.instanceId);
 
-  logger.log(
-    `Enqueuing task ${taskName} with timestamp ${timestamp}`,
-    request.body
-  );
+  logger.log(`Enqueuing task ${taskName} with timestamp ${timestamp}`);
 
   // Queue a restoration task
-  await queue.enqueue(request.body);
+  await queue.enqueue({timestamp});
   response.status(200).send('Restoration task enqueued');
 };
