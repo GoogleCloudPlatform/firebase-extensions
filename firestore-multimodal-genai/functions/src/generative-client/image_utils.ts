@@ -146,15 +146,19 @@ export const compressImageBuffer = async (
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
     case 'jpg':
-      return await sharp(buffer, sharpInputOptions)
+    case 'jpeg': {
+      const image = sharp(buffer, sharpInputOptions);
+      const {channels} = await image.metadata();
+      // sharp 0.35 blends the last channel of images with more than 4 channels
+      // as transparency, which darkens them. Ignore it, as sharp 0.33 did.
+      if (channels > 4) {
+        image.removeAlpha();
+      }
+      return await image
         .jpeg({quality: 50})
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
-    case 'jpeg':
-      return await sharp(buffer, sharpInputOptions)
-        .jpeg({quality: 50})
-        .resize(200, 200, {fit: 'inside'})
-        .toBuffer();
+    }
     default:
       throw new Error(`Image extension ${imageExtension} not supported.`);
   }

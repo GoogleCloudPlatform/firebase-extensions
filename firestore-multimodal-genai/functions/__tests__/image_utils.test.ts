@@ -86,6 +86,25 @@ describe('compressImageBuffer', () => {
     expect(channels).toBeLessThanOrEqual(4);
   });
 
+  test.each(['jpg', 'jpeg'])(
+    'should not darken a %s image with more than 4 channels',
+    async extension => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const sharp: typeof import('sharp').default = require('sharp');
+      const raw = {width: 16, height: 16, channels: 3} as const;
+      const sixChannelTiff = await sharp(Buffer.alloc(16 * 16 * 3, 200), {raw})
+        .joinChannel(Buffer.alloc(16 * 16 * 3, 20), {raw})
+        .tiff({compression: 'none'})
+        .toBuffer();
+
+      const compressed = await compressImageBuffer(sixChannelTiff, extension);
+      const {channels} = await sharp(compressed).stats();
+
+      expect(channels).toHaveLength(3);
+      channels.forEach(({mean}) => expect(mean).toBeGreaterThan(150));
+    }
+  );
+
   test('should reject an image with more than 16 channels', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const sharp: typeof import('sharp').default = require('sharp');
