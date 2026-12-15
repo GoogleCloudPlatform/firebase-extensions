@@ -16,6 +16,24 @@
 
 import {AlgorithmConfig} from './types/algorithm_config';
 
+/** The embedding model used by the Gemini and Vertex AI options. */
+export const EMBEDDING_MODEL = 'gemini-embedding-001';
+
+/**
+ * Vertex AI embedding models that have been retired, mapped to the model that
+ * replaces them. PALM_EMBEDDING_MODEL is immutable, so existing installs keep
+ * the old value.
+ */
+export const RETIRED_EMBEDDING_MODELS: Record<string, string> = {
+  'textembedding-gecko@001': EMBEDDING_MODEL,
+};
+
+/** Returns the Vertex AI embedding model to call for a PALM_EMBEDDING_MODEL value. */
+export function resolveEmbeddingModel(model?: string): string {
+  if (!model) return EMBEDDING_MODEL;
+  return RETIRED_EMBEDDING_MODELS[model] ?? model;
+}
+
 export default {
   // System vars
   location: process.env.LOCATION!,
@@ -25,7 +43,7 @@ export default {
   // User-defined vars
   doBackfill: process.env.DO_BACKFILL === 'true',
   neighbors: parseInt(process.env.N_COUNT!),
-  palmModel: process.env.PALM_EMBEDDING_MODEL!,
+  palmModel: resolveEmbeddingModel(process.env.PALM_EMBEDDING_MODEL),
   collectionName: process.env.COLLECTION_NAME!,
   embeddingMethod: process.env.EMBEDDING_METHOD!,
   googleAIKey: process.env.GOOGLE_AI_KEY!,
