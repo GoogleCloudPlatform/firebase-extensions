@@ -141,3 +141,13 @@ export function chunkArray<T>(array: T[], chunkSize: number): T[][] {
   }
   return result;
 }
+
+/**
+ * Scales a vector to unit length. gemini-embedding-001 only normalizes
+ * 3072-dimension output, so smaller outputs must be normalized by the caller.
+ */
+export function normalizeVector(vector: number[]): number[] {
+  const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+  if (norm === 0) return vector;
+  return vector.map(value => value / norm);
+}
