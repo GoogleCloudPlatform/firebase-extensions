@@ -16,6 +16,8 @@
 
 import {helpers, v1} from '@google-cloud/aiplatform';
 import config from '../config';
+import {normalizeVector} from './utils';
+import {EmbeddingTaskType} from '../types/embedding_task_type';
 
 let client: v1.PredictionServiceClient;
 
@@ -37,18 +39,21 @@ const initializePaLMClient = async () => {
 };
 
 /**
- * Generates embeddings for single batch of sentences using PaLM embedding model.
+ * Generates embeddings for single batch of sentences using the Vertex AI embedding model.
  *
- * @param text a string or array of strings to be embedded.
- * @param key the key of the text in the document.
- * @returns an array of arrays containing 512 numbers representing the embedding of the text.
+ * @param batch an array of strings to be embedded.
+ * @param taskType whether the text is a document to index or a search query.
+ * @returns an array of arrays containing 768 numbers representing the embedding of the text.
  */
-async function embedBatchPaLM(batch: string[]): Promise<number[][]> {
+async function embedBatchPaLM(
+  batch: string[],
+  taskType: EmbeddingTaskType
+): Promise<number[][]> {
   const instances = batch.map(text =>
-    helpers.toValue({content: text})
+    helpers.toValue({content: text, task_type: taskType})
   ) as protobuf.common.IValue[];
 
-  const parameters = helpers.toValue({});
+  const parameters = helpers.toValue({outputDimensionality: config.dimension});
 
   const [response] = await client.predict({
     endpoint,
@@ -73,28 +78,31 @@ async function embedBatchPaLM(batch: string[]): Promise<number[][]> {
     throw new Error('Error with embedding');
   }
 
-  const embeddings = predictions.map(
-    prediction => prediction.embeddings.values
+  const embeddings = predictions.map(prediction =>
+    normalizeVector(prediction.embeddings.values)
   );
 
   return embeddings;
 }
 
 /**
- * Batches and embeddings for a given array of sentences using PaLM embedding model.
+ * Batches and embeddings for a given array of sentences using the Vertex AI embedding model.
  *
  * @param text a string or array of strings to be embedded.
- * @param key the key of the text in the document.
- * @returns an array of arrays containing 512 numbers representing the embedding of the text.
+ * @param taskType whether the text is a document to index or a search query.
+ * @returns an array of arrays containing 768 numbers representing the embedding of the text.
  */
-async function getEmbeddingsPaLM(text: string | string[]): Promise<number[][]> {
+async function getEmbeddingsPaLM(
+  text: string | string[],
+  taskType: EmbeddingTaskType
+): Promise<number[][]> {
   if (!client && (typeof text !== 'string' || text.length !== 0)) {
     await initializePaLMClient();
   }
 
   if (typeof text === 'string') text = [text];
 
-  // chunk into batches of 5 (the current limit of the PaLM API)
+  // chunk into batches of 5
   const batchSize = 5;
   const batches = [];
   for (let i = 0; i < text.length; i += batchSize) {
@@ -104,7 +112,7 @@ async function getEmbeddingsPaLM(text: string | string[]): Promise<number[][]> {
   const t0 = performance.now();
   const embeddingBatches = await Promise.all(
     batches.map(async batch => {
-      return embedBatchPaLM(batch);
+      return embedBatchPaLM(batch, taskType);
     })
   );
   const embeddings = embeddingBatches.flat();
