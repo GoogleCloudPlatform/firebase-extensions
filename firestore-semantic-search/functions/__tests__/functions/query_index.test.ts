@@ -30,7 +30,7 @@ const mockGetEmbeddings = jest.fn().mockImplementation(() => {
 });
 
 jest.mock('../../src/common/datapoints', () => ({
-  getEmbeddings: (args: unknown) => mockGetEmbeddings(args),
+  getEmbeddings: (...args: unknown[]) => mockGetEmbeddings(...args),
 }));
 
 jest.mock('../../src/config', () => ({
@@ -117,6 +117,11 @@ describe('queryIndex', () => {
       code: 'not-found',
       message: 'Endpoint or index endpoint is not found.',
     });
+
+    expect(mockGetEmbeddings).toHaveBeenCalledWith(
+      ['test query'],
+      'RETRIEVAL_QUERY'
+    );
   });
 
   xtest('should run with everything correct', async () => {
