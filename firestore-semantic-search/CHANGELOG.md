@@ -1,7 +1,7 @@
 ## Version 0.2.2
 
 - fix: stop logging the Google AI API key and Vertex AI access tokens. If you use Gemini embeddings, we recommend rotating your Google AI API key.
-- chore: update dependencies to fix npm audit advisories, including a critical advisory in `tar`.
+- chore: update dependencies to fix npm audit advisories, including a critical advisory in `tar`. `tar` still has high advisories that are only fixed in `tar` 8, which `@tensorflow/tfjs-node` doesn't support yet.
 
 ## Version 0.2.1
 
