@@ -19,7 +19,16 @@ import {
   TaskType,
   GoogleGenerativeAI,
 } from '@google/generative-ai';
-import config from '../config';
+import config, {EMBEDDING_MODEL} from '../config';
+import {chunkArray, normalizeVector} from './utils';
+import {EmbeddingTaskType} from '../types/embedding_task_type';
+
+// The index is created with 768 dimensions. The SDK types don't include
+// outputDimensionality yet, but it sends the request fields as given.
+type EmbedRequest = EmbedContentRequest & {outputDimensionality: number};
+
+// The Gemini API accepts at most 100 requests in one batch.
+const MAX_BATCH_SIZE = 100;
 
 let client: GoogleGenerativeAI;
 
@@ -37,42 +46,48 @@ const initializeGeminiClient = async () => {
  * Generates embeddings a given array of sentences using Gemini embedding model.
  *
  * @param text a string or array of strings to be embedded.
- * @param key the key of the text in the document.
+ * @param taskType whether the text is a document to index or a search query.
  * @returns an array of arrays containing 768 numbers representing the embedding of the text.
  */
 async function getEmbeddingsGemini(
-  text: string | string[]
+  text: string | string[],
+  taskType: EmbeddingTaskType
 ): Promise<number[][]> {
   if (!client && (typeof text !== 'string' || text.length !== 0)) {
     await initializeGeminiClient();
   }
 
-  const model = client.getGenerativeModel({model: 'embedding-001'});
+  const model = client.getGenerativeModel({model: EMBEDDING_MODEL});
+
+  const toRequest = (doc: string): EmbedRequest => ({
+    content: {role: 'user', parts: [{text: doc}]},
+    taskType: TaskType[taskType],
+    outputDimensionality: config.dimension,
+  });
 
   let embeddings: number[][] = [];
 
   const t0 = performance.now();
 
   if (Array.isArray(text)) {
-    const batches: EmbedContentRequest[] = text.map(doc => ({
-      content: {role: 'user', parts: [{text: doc}]},
-      taskType: TaskType.RETRIEVAL_QUERY,
-    }));
+    const results = await Promise.all(
+      chunkArray(text, MAX_BATCH_SIZE).map(batch =>
+        model.batchEmbedContents({requests: batch.map(toRequest)})
+      )
+    );
 
-    const result = await model.batchEmbedContents({
-      requests: batches,
-    });
-
-    embeddings = result.embeddings.map(embedding => embedding.values);
+    embeddings = results.flatMap(result =>
+      result.embeddings.map(embedding => embedding.values)
+    );
   } else {
-    const result = await model.embedContent(text);
+    const result = await model.embedContent(toRequest(text));
     embeddings = [result.embedding.values];
   }
 
   const duration = performance.now() - t0;
   console.log(`Processed embeddings. This took ${duration}ms`);
 
-  return embeddings;
+  return embeddings.map(normalizeVector);
 }
 
 export default getEmbeddingsGemini;
