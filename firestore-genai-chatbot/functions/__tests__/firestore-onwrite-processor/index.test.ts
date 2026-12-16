@@ -20,6 +20,7 @@ import * as firebaseFunctionsTest from 'firebase-functions-test';
 import {FirestoreOnWriteProcessor} from '../../src/firestore-onwrite-processor';
 import {WrappedFunction} from 'firebase-functions-test/lib/v1';
 import {Change, firestore} from 'firebase-functions/v1';
+import {recordDocumentStates} from '../util';
 
 const fft = firebaseFunctionsTest({
   projectId: 'demo-gcp',
@@ -43,7 +44,6 @@ admin.initializeApp({
   projectId: 'demo-gcp',
 });
 
-const firestoreObserver = jest.fn((_x: any) => {});
 let collectionName: string;
 
 const processor = new FirestoreOnWriteProcessor<string, {output: string}>({
@@ -55,7 +55,7 @@ const processor = new FirestoreOnWriteProcessor<string, {output: string}>({
 });
 
 describe('SingleFieldProcessor', () => {
-  let unsubscribe: (() => void) | undefined;
+  let recorder: ReturnType<typeof recordDocumentStates>;
   let wrappedGenerateMessage: WrappedFirebaseFunction;
   let docId: string;
 
@@ -78,23 +78,11 @@ describe('SingleFieldProcessor', () => {
     );
     jest.clearAllMocks();
 
-    // set up observer on collection
-    unsubscribe = admin
-      .firestore()
-      .collection(collectionName)
-      .onSnapshot((snap: any) => {
-        /** There is a bug on first init and write, causing the the emulator to the observer is called twice
-         * A snapshot is registered on the first run, this affects the observer count
-         * This is a workaround to ensure the observer is only called when it should be
-         */
-        if (snap.docs.length) firestoreObserver(snap);
-      });
+    recorder = recordDocumentStates();
   });
 
   afterEach(() => {
-    if (unsubscribe && typeof unsubscribe === 'function') {
-      unsubscribe();
-    }
+    recorder.stop();
     jest.clearAllMocks();
   });
 
@@ -105,11 +93,8 @@ describe('SingleFieldProcessor', () => {
     const ref = await admin.firestore().collection(collectionName).add(data);
 
     await simulateFunctionTriggered(wrappedGenerateMessage)(ref);
-    // we expect the firestore observer to be called 4 times total.
-    expect(firestoreObserver).toHaveBeenCalledTimes(3);
-    const firestoreCallData = firestoreObserver.mock.calls.map(
-      (call: {docs: {data: () => any}[]}[]) => call[0].docs[0].data()
-    );
+    const firestoreCallData = recorder.states;
+    expect(firestoreCallData).toHaveLength(3);
 
     // for (const call of firestoreCallData) {
     //   console.log(call);
@@ -155,11 +140,8 @@ describe('SingleFieldProcessor', () => {
     const ref = await admin.firestore().collection(collectionName).add(data);
 
     await simulateFunctionTriggered(wrappedGenerateMessage)(ref);
-    // we expect the firestore observer to be called 4 times total.
-    expect(firestoreObserver).toHaveBeenCalledTimes(3);
-    const firestoreCallData = firestoreObserver.mock.calls.map(
-      (call: {docs: {data: () => any}[]}[]) => call[0].docs[0].data()
-    );
+    const firestoreCallData = recorder.states;
+    expect(firestoreCallData).toHaveLength(3);
 
     // for (const call of firestoreCallData) {
     //   console.log(call);

@@ -21,18 +21,17 @@ process.env.GCLOUD_PROJECT = 'demo-gcp';
 
 import * as firebaseFunctionsTest from 'firebase-functions-test';
 import * as admin from 'firebase-admin';
-import {
-  DocumentReference,
-  DocumentSnapshot,
-  QuerySnapshot,
-} from 'firebase-admin/firestore';
+import {DocumentReference, DocumentSnapshot} from 'firebase-admin/firestore';
 import {Change} from 'firebase-functions/v1';
 import {WrappedFunction} from 'firebase-functions-test/lib/v1';
-import waitForExpect from 'wait-for-expect';
 
 import config from '../../src/config';
 import {generateText} from '../../src/index';
-import {expectToError, expectToProcessCorrectly} from '../util';
+import {
+  expectToError,
+  expectToProcessCorrectly,
+  recordDocumentStates,
+} from '../util';
 import {imageMock} from '../fixtures/imageMock';
 import {Part} from '@google/generative-ai';
 
@@ -141,9 +140,8 @@ describe('Generate Text Function Tests', () => {
   // Test setup variables
   let fft: ReturnType<typeof firebaseFunctionsTest>;
   let wrappedGenerateText: WrappedGenerateText;
-  let unsubscribe: () => void;
+  let recorder: ReturnType<typeof recordDocumentStates>;
   let collectionName: string;
-  const firestoreObserver = jest.fn();
 
   // Helper functions
   const simulateFunctionTrigger = async (
@@ -224,17 +222,11 @@ describe('Generate Text Function Tests', () => {
     );
     wrappedGenerateText = fft.wrap(generateText) as WrappedGenerateText;
 
-    // Setup Firestore observer
-    unsubscribe = admin
-      .firestore()
-      .collection(collectionName)
-      .onSnapshot((snap: QuerySnapshot) => {
-        if (snap.docs.length) firestoreObserver(snap);
-      });
+    recorder = recordDocumentStates();
   });
 
   afterEach(() => {
-    unsubscribe?.();
+    recorder.stop();
     jest.clearAllMocks();
   });
 
@@ -292,13 +284,8 @@ describe('Generate Text Function Tests', () => {
 
       await simulateFunctionTrigger(ref);
 
-      await waitForExpect(() => {
-        expect(firestoreObserver).toHaveBeenCalledTimes(3);
-      });
-
-      const firestoreCallData = firestoreObserver.mock.calls.map(call =>
-        call[0].docs[0].data()
-      );
+      const firestoreCallData = recorder.states;
+      expect(firestoreCallData).toHaveLength(3);
 
       expectToError(
         firestoreCallData,
@@ -329,13 +316,8 @@ describe('Generate Text Function Tests', () => {
       const beforeSnapshot = await simulateFunctionTrigger(ref);
       await simulateFunctionTrigger(ref, beforeSnapshot);
 
-      await waitForExpect(() => {
-        expect(firestoreObserver).toHaveBeenCalledTimes(3);
-      });
-
-      const firestoreCallData = firestoreObserver.mock.calls.map(call =>
-        call[0].docs[0].data()
-      );
+      const firestoreCallData = recorder.states;
+      expect(firestoreCallData).toHaveLength(3);
 
       expectToError(
         firestoreCallData,
@@ -376,13 +358,8 @@ describe('Generate Text Function Tests', () => {
 
       await simulateFunctionTrigger(ref);
 
-      await waitForExpect(() => {
-        expect(firestoreObserver).toHaveBeenCalledTimes(3);
-      });
-
-      const firestoreCallData = firestoreObserver.mock.calls.map(call =>
-        call[0].docs[0].data()
-      );
+      const firestoreCallData = recorder.states;
+      expect(firestoreCallData).toHaveLength(3);
 
       expectToProcessCorrectly(firestoreCallData, message, 'test response', 2);
       verifyApiCalls(message.instruction, imageMock);
@@ -404,13 +381,8 @@ describe('Generate Text Function Tests', () => {
       const beforeSnapshot = await simulateFunctionTrigger(ref);
       await simulateFunctionTrigger(ref, beforeSnapshot);
 
-      await waitForExpect(() => {
-        expect(firestoreObserver).toHaveBeenCalledTimes(3);
-      });
-
-      const firestoreCallData = firestoreObserver.mock.calls.map(call =>
-        call[0].docs[0].data()
-      );
+      const firestoreCallData = recorder.states;
+      expect(firestoreCallData).toHaveLength(3);
 
       expectToProcessCorrectly(firestoreCallData, message, 'test response', 2);
       verifyApiCalls(message.instruction, imageMock);

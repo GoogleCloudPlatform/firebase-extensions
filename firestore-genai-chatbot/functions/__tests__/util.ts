@@ -14,7 +14,46 @@
  * limitations under the License.
  */
 
-import {Timestamp} from 'firebase-admin/firestore';
+import {
+  DocumentData,
+  DocumentReference,
+  Timestamp,
+  WriteResult,
+} from 'firebase-admin/firestore';
+
+/**
+ * Records the contents of a document after each write made to it, starting
+ * with its creation.
+ *
+ * Use this instead of counting `onSnapshot` calls: a listener may merge writes
+ * that happen close together into one snapshot, so the number of snapshots it
+ * receives is not predictable. Each write is read back before it resolves, so
+ * every state is recorded exactly once and in order.
+ *
+ * Call `stop` when the test ends to restore the original methods.
+ */
+export const recordDocumentStates = () => {
+  const states: DocumentData[] = [];
+
+  const spies = (['create', 'update'] as const).map(method => {
+    const write = DocumentReference.prototype[method] as (
+      ...args: unknown[]
+    ) => Promise<WriteResult>;
+
+    return jest
+      .spyOn(DocumentReference.prototype, method)
+      .mockImplementation(async function (
+        this: DocumentReference,
+        ...args: unknown[]
+      ) {
+        const result = await write.apply(this, args);
+        states.push((await this.get()).data()!);
+        return result;
+      });
+  });
+
+  return {states, stop: () => spies.forEach(spy => spy.mockRestore())};
+};
 
 export const expectToProcessCorrectly = (
   firestoreCallData: any[],
