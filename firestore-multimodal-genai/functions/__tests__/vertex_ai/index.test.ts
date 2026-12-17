@@ -26,8 +26,7 @@ import {generateText} from '../../src/index';
 import {WrappedFunction} from 'firebase-functions-test/lib/v1';
 import {Change} from 'firebase-functions/v1';
 
-import {QuerySnapshot} from 'firebase-admin/firestore';
-import {expectToProcessCorrectly} from '../util';
+import {expectToProcessCorrectly, recordDocumentStates} from '../util';
 
 process.env.GCLOUD_PROJECT = 'demo-gcp';
 process.env.PROJECT_ID = 'demo-gcp';
@@ -146,11 +145,10 @@ const wrappedGenerateMessage = fft.wrap(
   generateText
 ) as WrappedFirebaseFunction;
 
-const firestoreObserver = jest.fn((_x: any) => {});
 let collectionName: string;
 
 describe('generateMessage SDK directly', () => {
-  let unsubscribe: (() => void) | undefined;
+  let recorder: ReturnType<typeof recordDocumentStates>;
 
   // clear firestore
   beforeEach(async () => {
@@ -165,22 +163,10 @@ describe('generateMessage SDK directly', () => {
       randomInteger.toString()
     );
 
-    // set up observer on collection
-    unsubscribe = admin
-      .firestore()
-      .collection(collectionName)
-      .onSnapshot((snap: QuerySnapshot) => {
-        /** There is a bug on first init and write, causing the the emulator to the observer is called twice
-         * A snapshot is registered on the first run, this affects the observer count
-         * This is a workaround to ensure the observer is only called when it should be
-         */
-        if (snap.docs.length) firestoreObserver(snap);
-      });
+    recorder = recordDocumentStates();
   });
   afterEach(() => {
-    if (unsubscribe && typeof unsubscribe === 'function') {
-      unsubscribe();
-    }
+    recorder.stop();
     jest.clearAllMocks();
   });
 
@@ -250,11 +236,8 @@ describe('generateMessage SDK directly', () => {
 
     await simulateFunctionTriggered(wrappedGenerateMessage)(ref);
 
-    const firestoreCallData = firestoreObserver.mock.calls.map(call => {
-      return call[0].docs[0].data();
-    });
-
-    expect(firestoreCallData.length).toEqual(3);
+    const firestoreCallData = recorder.states;
+    expect(firestoreCallData).toHaveLength(3);
 
     expect(firestoreCallData[0]).toEqual({
       ...notMessage,
@@ -304,11 +287,8 @@ describe('generateMessage SDK directly', () => {
 
     await simulateFunctionTriggered(wrappedGenerateMessage)(ref);
 
-    expect(firestoreObserver).toHaveBeenCalledTimes(3);
-
-    const firestoreCallData = firestoreObserver.mock.calls.map(call =>
-      call[0].docs[0].data()
-    );
+    const firestoreCallData = recorder.states;
+    expect(firestoreCallData).toHaveLength(3);
 
     expectToProcessCorrectly(firestoreCallData, message, 'test response', 2);
 
@@ -358,12 +338,8 @@ describe('generateMessage SDK directly', () => {
       beforeOrderField
     );
 
-    // we expect the firestore observer to be called 4 times total.
-    expect(firestoreObserver).toHaveBeenCalledTimes(3);
-
-    const firestoreCallData = firestoreObserver.mock.calls.map(call => {
-      return call[0].docs[0].data();
-    });
+    const firestoreCallData = recorder.states;
+    expect(firestoreCallData).toHaveLength(3);
 
     expectToProcessCorrectly(firestoreCallData, message, 'test response', 2);
 
