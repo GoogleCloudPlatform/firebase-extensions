@@ -1,3 +1,7 @@
+## Version 0.1.3
+
+- chore: update dependencies to fix npm audit advisories
+
 ## Version 0.1.2
 
 - fix: default `MODEL` to `gemini-3.8-flash`. Vertex AI blocks `gemini-3.6-flash` for new and inactive projects from 19 November 2026 and shuts it down on 28 January 2027, so the old default already fails on Vertex AI for many projects.
