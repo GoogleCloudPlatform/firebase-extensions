@@ -1,3 +1,7 @@
+## Version 0.2.5
+
+chore: update dependencies to fix npm audit advisories
+
 ## Version 0.2.4
 
 chore: update dependencies to fix npm audit advisories
