@@ -5,6 +5,7 @@
 - fix: `PALM_EMBEDDING_MODEL` is immutable, so its stored value stays `textembedding-gecko@001`; that value now selects `gemini-embedding-001`. The option and the embeddings method are relabelled.
 - fix: documents are embedded as `RETRIEVAL_DOCUMENT` and queries as `RETRIEVAL_QUERY`. Before, backfilled documents were embedded as queries and newly created documents had no task type.
 - fix: split Gemini API embedding requests into batches of 100. A backfill task sends up to 500 documents, which the API rejected.
+- chore: update dependencies to fix npm audit advisories
 
 ## Version 0.2.2
 
