@@ -1,3 +1,7 @@
+## Version 1.2.3
+
+- chore: update dependencies to fix npm audit advisories
+
 ## Version 1.2.2
 
 - fix: default to Gemini 3.8 Flash. The previous default, Gemini 3.6 Flash, no longer works on Vertex AI, so existing Vertex AI installs set to `gemini-3.6-flash` now use `gemini-3.8-flash` automatically. Google AI still serves Gemini 3.6 Flash, so Google AI installs keep it; reconfigure to `gemini-3.8-flash` or another current model before it retires.

@@ -16,8 +16,16 @@
 
 import * as admin from 'firebase-admin';
 import {logger} from 'firebase-functions/v1';
-import * as sharp from 'sharp';
 import config, {resolveAllowedStorageBuckets} from '../config';
+
+// sharp 0.35 types its CommonJS export as an ES default export, which this
+// CommonJS build can't import without esModuleInterop, so require it directly.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp: typeof import('sharp').default = require('sharp');
+
+// sharp 0.35 refuses images with more than 5 channels by default. Allow more,
+// but keep a bound because the input is user-controlled.
+const sharpInputOptions = {limitInputChannels: 16};
 
 export const isFromStorage = (image: string): boolean => {
   return image.startsWith('gs://');
@@ -133,20 +141,24 @@ export const compressImageBuffer = async (
   logger.info(`Compressing image with extension ${imageExtension}`);
   switch (imageExtension) {
     case 'png':
-      return await sharp(buffer)
+      return await sharp(buffer, sharpInputOptions)
         .png({quality: 50, compressionLevel: 6})
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
     case 'jpg':
-      return await sharp(buffer)
+    case 'jpeg': {
+      const image = sharp(buffer, sharpInputOptions);
+      const {channels} = await image.metadata();
+      // sharp 0.35 blends the last channel of images with more than 4 channels
+      // as transparency, which darkens them. Ignore it, as sharp 0.33 did.
+      if (channels > 4) {
+        image.removeAlpha();
+      }
+      return await image
         .jpeg({quality: 50})
         .resize(200, 200, {fit: 'inside'})
         .toBuffer();
-    case 'jpeg':
-      return await sharp(buffer)
-        .jpeg({quality: 50})
-        .resize(200, 200, {fit: 'inside'})
-        .toBuffer();
+    }
     default:
       throw new Error(`Image extension ${imageExtension} not supported.`);
   }
