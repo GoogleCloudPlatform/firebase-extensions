@@ -155,6 +155,10 @@ export const updateLatestRunDocument = async (
   });
 };
 
+const BQ_PROJECT_ID_RE = /^[a-zA-Z0-9._:-]+$/;
+const BQ_DATASET_ID_RE = /^[a-zA-Z0-9_]+$/;
+const BQ_TABLE_NAME_RE = /^[a-zA-Z0-9_$-]+$/;
+
 export const getBigqueryResults = async (
   projectId: string,
   transferConfigId: string,
@@ -162,6 +166,15 @@ export const getBigqueryResults = async (
   datasetId: string,
   tableName: string
 ) => {
+  if (!BQ_PROJECT_ID_RE.test(projectId)) {
+    throw new Error(`Invalid BigQuery project ID: ${projectId}`);
+  }
+  if (!BQ_DATASET_ID_RE.test(datasetId)) {
+    throw new Error(`Invalid BigQuery dataset ID: ${datasetId}`);
+  }
+  if (!BQ_TABLE_NAME_RE.test(tableName)) {
+    throw new Error(`Invalid BigQuery table name: ${tableName}`);
+  }
   const query = `SELECT * FROM \`${projectId}.${datasetId}.${tableName}\``;
   const bigquery = new BigQuery();
   const options = {
