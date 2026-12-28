@@ -20,13 +20,17 @@ The query API endpoint is deployed as a Firebase Callable Function, is protected
 
 ### Embeddings models
 
-The extension currently provides three options for generating text embeddings: [Gemini Embeddings](https://ai.google.dev/docs/embeddings_guide), [Universal Sentence Encoder](https://tfhub.dev/google/universal-sentence-encoder/4) (USE) from TensorFlow Hub, the [PaLM Text Embeddings API (deprecated)](https://developers.generativeai.google/tutorials/embed_node_quickstart) (models/embedding-gecko-001), or any [GraphDev-based TF JS model](https://www.tensorflow.org/js/tutorials/conversion/import_saved_model) in a GCS bucket.
+The extension currently provides three options for generating text embeddings:
+
+- [gemini-embedding-001](https://ai.google.dev/gemini-api/docs/embeddings) through the Gemini API (needs a Google AI API key)
+- [gemini-embedding-001](https://cloud.google.com/vertex-ai/generative-ai/docs/embeddings/get-text-embeddings) through Vertex AI (this option was called "PaLM" in earlier versions)
+- [Universal Sentence Encoder](https://tfhub.dev/google/universal-sentence-encoder/4) (USE) from TensorFlow Hub
 
 There are several important differences, so make sure you pick an option which suits your use-case:
 
-- Speed: currently the PaLM endpoint does not allow batch processing, so the backfill process will take longer. Choose the USE model if you would like the extension to run on a pre-existing collection with many documents (>10K) already.
-- Dimensions: Gemini and PaLM models embed to a space of dimension 768, whereas the USE model embeds to a space of 512. Larger dimension indexes will cost more on Vertex AI but also can capture more features.
-- Memory: models from TensorFlow Hub will be loaded into Function memory, whereas Gemini and Pa:M provide an API. Large models may require you to increase the memory from the default (512MB), which can incur additional Functions costs.
+- Speed: the Vertex AI option embeds up to 5 documents per request, so the backfill process will take longer. Choose the Gemini API or USE if you would like the extension to run on a pre-existing collection with many documents (>10K) already.
+- Dimensions: both gemini-embedding-001 options embed to a space of dimension 768, whereas the USE model embeds to a space of 512. Larger dimension indexes will cost more on Vertex AI but also can capture more features.
+- Memory: models from TensorFlow Hub will be loaded into Function memory, whereas the Gemini API and Vertex AI provide an API. Large models may require you to increase the memory from the default (512MB), which can incur additional Functions costs.
 
 ## Additional Setup
 
@@ -59,11 +63,10 @@ This extension uses other Firebase and Google Cloud Platform services, which hav
 - Cloud EventArc
 - [Vertex AI](https://cloud.google.com/vertex-ai/pricing#matchingengine)
 - [Gemini API](https://ai.google.dev/pricing)
+- [Vertex AI embeddings](https://cloud.google.com/vertex-ai/generative-ai/pricing)
 - Cloud Functions (See [FAQs](https://firebase.google.com/support/faq#extensions-pricing))
 
 [Learn more about Firebase billing](https://firebase.google.com/pricing).
-
-<!-- Additionally, this extension uses the PaLM API, which is currently in public preview. During the preview period, developers can try the PaLM API at no cost. Pricing will be announced closer to general availability. For more information on the PaLM API public preview, see the [PaLM API documentation](https://developers.generativeai.google/guide/preview_faq). -->
 
 > :warning: Note: The extension does not delete the Matching Engine Index automatically when you uninstall the extension.
 >
@@ -82,11 +85,11 @@ This extension uses other Firebase and Google Cloud Platform services, which hav
 
 * Do backfill?: Whether to backfill embeddings for all documents currently in the collection.
 
-* Embeddings method: Do you want to use [Gemini](https://ai.google.dev/docs/embeddings_guide), [Universal Sentence Encoder](https://tfhub.dev/google/universal-sentence-encoder/4), or [PaLM (Deprecated)](https://developers.generativeai.google/guide/palm_api_overview) for embeddings?
+* Embeddings method: Do you want to use [gemini-embedding-001](https://ai.google.dev/gemini-api/docs/embeddings) through the Gemini API (needs a Google AI API key), gemini-embedding-001 through Vertex AI, or [Universal Sentence Encoder](https://tfhub.dev/google/universal-sentence-encoder/4) for embeddings?
 
 * Google AI API Key (Gemini only): If you have selected Gemini as your embeddings provider, then this parameter is **required**.
 
-* PaLM embeddings model: In case you chose PaLM embeddings, which model do you want to use? Note that this will be ignored if you chose Universal Sentence Encoder.
+* Vertex AI embeddings model: In case you chose Vertex AI embeddings, which model do you want to use? This is ignored for the other embeddings methods. The option value is kept from the retired `textembedding-gecko@001` model so existing installs can update; the extension now calls `gemini-embedding-001`.
 
 * Distance measure type: The distance measure used in nearest neighbor search. The default is dot product.  [Read more about distance measures here](https://cloud.google.com/vertex-ai/docs/matching-engine/configuring-indexes#distance-measure-type).
 

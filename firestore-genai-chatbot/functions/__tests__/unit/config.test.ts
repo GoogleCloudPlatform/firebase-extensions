@@ -229,4 +229,47 @@ describe('Config', () => {
       expect(config.context).toBeUndefined();
     });
   });
+
+  describe('Retired models', () => {
+    it('should replace a retired model and move a regional Vertex AI location', () => {
+      process.env.GENERATIVE_AI_PROVIDER = 'vertex-ai';
+      process.env.MODEL = 'gemini-2.5-flash';
+      process.env.LOCATION = 'europe-west1';
+      process.env.VERTEX_AI_MODEL_LOCATION = 'null';
+      const {default: config} = require('../../src/config');
+      expect(config.model).toBe('gemini-3.8-flash');
+      expect(config.vertex.model).toBe('gemini-3.8-flash');
+      expect(config.vertex.modelLocation).toBe('eu');
+    });
+
+    it('should keep the Vertex AI location for a model that is not retired', () => {
+      process.env.GENERATIVE_AI_PROVIDER = 'vertex-ai';
+      process.env.MODEL = 'gemini-4-neon';
+      process.env.VERTEX_AI_MODEL_LOCATION = 'us-central1';
+      const {default: config} = require('../../src/config');
+      expect(config.model).toBe('gemini-4-neon');
+      expect(config.vertex.modelLocation).toBe('us-central1');
+    });
+
+    it('should replace gemini-3.6-flash on Vertex AI', () => {
+      process.env.GENERATIVE_AI_PROVIDER = 'vertex-ai';
+      process.env.MODEL = 'gemini-3.6-flash';
+      process.env.VERTEX_AI_MODEL_LOCATION = 'global';
+      const {default: config} = require('../../src/config');
+      expect(config.vertex.model).toBe('gemini-3.8-flash');
+      expect(config.vertex.modelLocation).toBe('global');
+    });
+
+    it('should keep gemini-3.6-flash on Google AI', () => {
+      process.env.MODEL = 'gemini-3.6-flash';
+      const {default: config} = require('../../src/config');
+      expect(config.googleAi.model).toBe('gemini-3.6-flash');
+    });
+
+    it('should replace a model retired on Google AI', () => {
+      process.env.MODEL = 'gemini-2.5-flash-lite';
+      const {default: config} = require('../../src/config');
+      expect(config.googleAi.model).toBe('gemini-3.5-flash-lite');
+    });
+  });
 });

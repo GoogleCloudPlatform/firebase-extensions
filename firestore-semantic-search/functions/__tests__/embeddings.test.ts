@@ -19,10 +19,13 @@ import getEmbeddingsUSE from '../src/common/use_embeddings';
 import {getDatapointsList, mapAndFilterData} from '../src/common/datapoints';
 import config from '../src/config';
 
-// TODO: these need authentication/PaLM access to run correctly, skip for now
+// TODO: these need authentication/Vertex AI access to run correctly, skip for now
 describe.skip('getEmbeddingsPaLM', () => {
   test('should embed a single string', async () => {
-    const embeddings = await getEmbeddingsPaLM('hello world');
+    const embeddings = await getEmbeddingsPaLM(
+      'hello world',
+      'RETRIEVAL_DOCUMENT'
+    );
 
     expect(embeddings).toBeDefined();
     expect(embeddings.length).toBe(1);
@@ -30,10 +33,10 @@ describe.skip('getEmbeddingsPaLM', () => {
   });
 
   test('should embed an array of strings', async () => {
-    const embeddings = await getEmbeddingsPaLM([
-      'this is a test string',
-      'this is another test string',
-    ]);
+    const embeddings = await getEmbeddingsPaLM(
+      ['this is a test string', 'this is another test string'],
+      'RETRIEVAL_DOCUMENT'
+    );
 
     expect(embeddings).toBeDefined();
     expect(embeddings.length).toBe(2);
